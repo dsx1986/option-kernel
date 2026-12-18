@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "option-kernel"
-version = "0.8.0"
+version = "1.0.0"
 description = "Deterministic safety kernel, account-wide risk gate engine, and typed AI agent runtime for US equity options trading."
 readme = "README.md"
 license = { text = "AGPL-3.0-only" }
@@ -22,7 +22,7 @@ keywords = [
   "deterministic-risk",
 ]
 classifiers = [
-  "Development Status :: 3 - Alpha",
+  "Development Status :: 5 - Production/Stable",
   "Intended Audience :: Developers",
   "Intended Audience :: Financial and Insurance Industry",
   "License :: OSI Approved :: GNU Affero General Public License v3",
@@ -38,12 +38,29 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+openai = [
+  "openai>=1.50.0",
+]
+alpaca = [
+  "alpaca-py>=0.30.0",
+]
+ibkr = [
+  "ib_async>=1.0.0",
+]
+all = [
+  "openai>=1.50.0",
+  "alpaca-py>=0.30.0",
+  "ib_async>=1.0.0",
+]
 dev = [
   "pytest>=8.2.0",
   "pytest-cov>=5.0.0",
   "ruff>=0.6.0",
   "pyright>=1.1.380",
 ]
+
+[project.scripts]
+option-kernel = "option_kernel.cli:main"
 
 [project.urls]
 Homepage = "https://github.com/dsx1986/option-kernel"

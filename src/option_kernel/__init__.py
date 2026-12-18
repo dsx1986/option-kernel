@@ -17,6 +17,7 @@ from option_kernel.agent.openai_adapter import (
     StructuredOutputClient,
     agent_decision_json_schema,
 )
+from option_kernel.agent.openai_client import OpenAISDKStructuredClient
 from option_kernel.core.allocator import (
     AllocationCandidate,
     AllocationDecision,
@@ -175,6 +176,13 @@ from option_kernel.core.volatility import (
     har_rv_forecast,
     yang_zhang_volatility,
 )
+from option_kernel.runtime.adapters import (
+    IBKR_PAPER_PORTS,
+    AlpacaOptionsBrokerAdapter,
+    IbkrOptionsBrokerAdapter,
+    format_occ_option_symbol,
+    parse_occ_option_symbol,
+)
 from option_kernel.runtime.broker import (
     BrokerAdapter,
     BrokerSubmissionReceipt,
@@ -202,6 +210,7 @@ from option_kernel.runtime.shadow_ledger import (
 )
 
 __all__ = [
+    "IBKR_PAPER_PORTS",
     "REGULAR_CLOSE_ET",
     "STANDARD_STRESS_SCENARIOS",
     "AccountRiskConfig",
@@ -215,6 +224,7 @@ __all__ = [
     "AllocationPlan",
     "AllocationStatus",
     "AllocatorConfig",
+    "AlpacaOptionsBrokerAdapter",
     "AmericanPricingInputs",
     "AmericanPricingResult",
     "AssignmentActionKind",
@@ -265,6 +275,7 @@ __all__ = [
     "GroupValuationReport",
     "HorizonPnlCell",
     "HorizonValuationMatrix",
+    "IbkrOptionsBrokerAdapter",
     "ImplementationShortfallInput",
     "ImplementationShortfallReport",
     "ImpliedDistributionPoint",
@@ -284,6 +295,7 @@ __all__ = [
     "OhlcBar",
     "OpenAIResponsesPayload",
     "OpenAIResponsesTextFormat",
+    "OpenAISDKStructuredClient",
     "OpenAIStructuredAdvisor",
     "OptionContract",
     "OptionLeg",
@@ -356,9 +368,11 @@ __all__ = [
     "evaluate_roll_transition",
     "evaluate_triple_barrier",
     "extract_implied_distribution",
+    "format_occ_option_symbol",
     "har_rv_forecast",
     "invalidation_cooldown_until",
     "loss_latch_verdict",
+    "parse_occ_option_symbol",
     "price_american_crr",
     "schedule_backward_limit_ladder",
     "solve_implied_volatility",
@@ -366,4 +380,4 @@ __all__ = [
     "yang_zhang_volatility",
 ]
 
-__version__ = "0.8.0"
+__version__ = "1.0.0"

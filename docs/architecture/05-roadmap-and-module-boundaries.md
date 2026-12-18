@@ -82,9 +82,10 @@ To keep `option-kernel` permanently maintainable:
 ### v0.7 — Execution Microstructure & Implementation Shortfall (Released)
 - Spread-state classifier with hysteresis & explicit `NO_PRIOR_BASELINE` semantics, multi-contract liquidity envelope, backward deadline limit-pricing ladder, and CFA Implementation Shortfall / fill markout attribution (`core/microstructure.py`).
 
-### v0.8 — Full Position Lifecycle & Forced-Exit Arbiter (Current)
+### v0.8 — Full Position Lifecycle & Forced-Exit Arbiter (Released)
 - Whole-structure natural-price valuation vs. broken-leg fallback, triple-barrier policy with explicit `BarrierBasis` and immutable `opened_at` clock, session invalidation cooldown, honest roll accounting, and single-executor `ExitArbiter` (`core/lifecycle_policy.py`).
 
-### v1.0 — Production Optional Adapters, CLI & PyPI Release (Next)
-- Optional extras (`option-kernel[alpaca]`, `[ibkr]`, `[openai]`) implementing `BrokerAdapter` and `StructuredOutputClient`.
-- CLI (`option-kernel replay`, `stress`, `audit`) and automated PyPI Trusted Publishing.
+### v1.0 — Production Optional Adapters, CLI & PyPI Release (Current)
+- Zero-config CLI (`option_kernel.cli`: `version`, `stress`, `replay`, `audit`) supporting `--input` JSON and `--demo`.
+- Optional extras (`option-kernel[alpaca]`, `[ibkr]`, `[openai]`) providing protocol-typed `AlpacaOptionsBrokerAdapter`, `IbkrOptionsBrokerAdapter`, and `OpenAISDKStructuredClient` with strict paper-first safety fences (`allow_live_trading=False`).
+- Automated PyPI OIDC Trusted Publishing (`.github/workflows/publish.yml`) and `CHANGELOG.md`.
