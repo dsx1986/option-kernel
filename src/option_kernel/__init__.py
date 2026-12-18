@@ -1,5 +1,14 @@
 """option-kernel: Deterministic safety kernel and typed AI-agent runtime for options trading."""
 
+from option_kernel.core.assignment import (
+    AssignmentMonitorConfig,
+    AssignmentMonitorReport,
+    AssignmentRiskReason,
+    CoverageState,
+    DividendCalendarEntry,
+    EarlyAssignmentMonitor,
+    PositionAssignmentAssessment,
+)
 from option_kernel.core.execution import ExecutionSafetyConfig, ExecutionSafetyGate
 from option_kernel.core.gates import GateClass, GateEngine, GateOutcome, GateVerdict
 from option_kernel.core.lifecycle import (
@@ -36,13 +45,25 @@ from option_kernel.core.types import (
     TriState,
 )
 from option_kernel.runtime.pipeline import DecisionPipeline, PipelineResult
+from option_kernel.runtime.replay import (
+    ReplayFrame,
+    ReplayFrameOutcome,
+    ReplayHarness,
+    ReplayReport,
+)
 
 __all__ = [
     "STANDARD_STRESS_SCENARIOS",
     "AccountRiskConfig",
     "AccountRiskGate",
     "AccountSnapshot",
+    "AssignmentMonitorConfig",
+    "AssignmentMonitorReport",
+    "AssignmentRiskReason",
+    "CoverageState",
     "DecisionPipeline",
+    "DividendCalendarEntry",
+    "EarlyAssignmentMonitor",
     "ExecutionSafetyConfig",
     "ExecutionSafetyGate",
     "ExecutorLease",
@@ -62,11 +83,16 @@ __all__ = [
     "OrderIntent",
     "PipelineResult",
     "Position",
+    "PositionAssignmentAssessment",
     "PositionGroup",
     "PositionGroupStatus",
     "PricingInputs",
     "PricingResult",
     "Quote",
+    "ReplayFrame",
+    "ReplayFrameOutcome",
+    "ReplayHarness",
+    "ReplayReport",
     "ScenarioOutcome",
     "ScenarioShock",
     "ScenarioStressEngine",
@@ -78,4 +104,4 @@ __all__ = [
     "black_scholes_price",
 ]
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"

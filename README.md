@@ -178,8 +178,8 @@ Start with the v1 design documents in [`docs/architecture/`](docs/architecture/R
 
 ## Roadmap
 
-- **v0.1 (Current):** Core domain types, three-valued `Measured[T]`, Gate Taxonomy A–G runtime engine, AccountRiskGate with reduce-only immunity, ExecutionSafetyGate, PositionGroup intact/broken-leg classifier, strict-schema Agent contracts, 4-stage pipeline, and runnable paper example.
-- **v0.2:** Deterministic scenario stress engine (joint spot/IV/time shock across shared underlyings), dividend/early-assignment calendar check with explicit `unchecked` vs. `clear` coverage, and replay test harness.
+- **v0.1 (Released):** Core domain types, three-valued `Measured[T]`, Gate Taxonomy A–G runtime engine, AccountRiskGate with reduce-only immunity, ExecutionSafetyGate, PositionGroup intact/broken-leg classifier, strict-schema Agent contracts, 4-stage pipeline, and runnable paper example.
+- **v0.2 (Current):** Pure-Python Black-Scholes-Merton pricing (`core/pricing.py`), multi-underlying correlated `ScenarioStressEngine` (`core/stress.py`) integrated into `AccountRiskGate`, dividend & early-assignment coverage monitor (`core/assignment.py` distinguishing `CHECKED_CLEAR` / `UNCHECKED` / `RISK_DETECTED`), and deterministic `ReplayHarness` (`runtime/replay.py`).
 - **v0.3:** Thin broker adapter protocol + reference paper adapters (Alpaca & IBKR) with idempotent reconciliation and late-fill state machine.
 - **v0.4:** Optional shadow-ledger evaluation harness (comparing net-of-cost incremental edge against no-trade and naive baselines).
 
