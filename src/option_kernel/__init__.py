@@ -1,5 +1,22 @@
 """option-kernel: Deterministic safety kernel and typed AI-agent runtime for options trading."""
 
+from option_kernel.agent.contracts import (
+    AgentContextPacket,
+    AgentDecisionPacket,
+    CandidateSummary,
+    ConfidenceTier,
+    DecisionAction,
+    DecisionProvenance,
+    PositionSummary,
+)
+from option_kernel.agent.openai_adapter import (
+    AdvisorResponse,
+    OpenAIResponsesPayload,
+    OpenAIResponsesTextFormat,
+    OpenAIStructuredAdvisor,
+    StructuredOutputClient,
+    agent_decision_json_schema,
+)
 from option_kernel.core.assignment import (
     AssignmentMonitorConfig,
     AssignmentMonitorReport,
@@ -10,7 +27,13 @@ from option_kernel.core.assignment import (
     PositionAssignmentAssessment,
 )
 from option_kernel.core.execution import ExecutionSafetyConfig, ExecutionSafetyGate
-from option_kernel.core.gates import GateClass, GateEngine, GateOutcome, GateVerdict
+from option_kernel.core.gates import (
+    GateClass,
+    GateEngine,
+    GateEvaluationSummary,
+    GateOutcome,
+    GateVerdict,
+)
 from option_kernel.core.lifecycle import (
     ExecutorLease,
     ExecutorLeaseRegistry,
@@ -61,12 +84,23 @@ from option_kernel.runtime.broker import (
     ExecutionDispatchOutcome,
     InMemoryPaperBroker,
 )
-from option_kernel.runtime.pipeline import DecisionPipeline, PipelineResult
+from option_kernel.runtime.pipeline import (
+    DataReadinessReport,
+    DecisionPipeline,
+    PipelineResult,
+)
 from option_kernel.runtime.replay import (
     ReplayFrame,
     ReplayFrameOutcome,
     ReplayHarness,
     ReplayReport,
+)
+from option_kernel.runtime.shadow_ledger import (
+    ShadowDecisionRecord,
+    ShadowLedger,
+    ShadowLedgerConfig,
+    ShadowOutcomeRecord,
+    StrategyEdgeSummary,
 )
 
 __all__ = [
@@ -74,14 +108,22 @@ __all__ = [
     "AccountRiskConfig",
     "AccountRiskGate",
     "AccountSnapshot",
+    "AdvisorResponse",
+    "AgentContextPacket",
+    "AgentDecisionPacket",
     "AssignmentMonitorConfig",
     "AssignmentMonitorReport",
     "AssignmentRiskReason",
     "BrokerAdapter",
     "BrokerOrderStatusUpdate",
     "BrokerSubmissionReceipt",
+    "CandidateSummary",
+    "ConfidenceTier",
     "CoverageState",
+    "DataReadinessReport",
+    "DecisionAction",
     "DecisionPipeline",
+    "DecisionProvenance",
     "DividendCalendarEntry",
     "EarlyAssignmentMonitor",
     "ExecutionController",
@@ -93,6 +135,7 @@ __all__ = [
     "FillEvent",
     "GateClass",
     "GateEngine",
+    "GateEvaluationSummary",
     "GateOutcome",
     "GateVerdict",
     "Greeks",
@@ -101,6 +144,9 @@ __all__ = [
     "IntentPurpose",
     "LegSide",
     "Measured",
+    "OpenAIResponsesPayload",
+    "OpenAIResponsesTextFormat",
+    "OpenAIStructuredAdvisor",
     "OptionContract",
     "OptionLeg",
     "OptionRight",
@@ -113,6 +159,7 @@ __all__ = [
     "PositionDriftKind",
     "PositionGroup",
     "PositionGroupStatus",
+    "PositionSummary",
     "PricingInputs",
     "PricingResult",
     "Quote",
@@ -125,13 +172,20 @@ __all__ = [
     "ScenarioOutcome",
     "ScenarioShock",
     "ScenarioStressEngine",
+    "ShadowDecisionRecord",
+    "ShadowLedger",
+    "ShadowLedgerConfig",
+    "ShadowOutcomeRecord",
+    "StrategyEdgeSummary",
     "StressEvaluationReport",
+    "StructuredOutputClient",
     "ThesisLineage",
     "TrackedOrder",
     "TradeHorizon",
     "TriState",
     "UnderlyingMarketState",
+    "agent_decision_json_schema",
     "black_scholes_price",
 ]
 
-__version__ = "0.3.0"
+__version__ = "0.4.0"
