@@ -180,8 +180,8 @@ Start with the v1 design documents in [`docs/architecture/`](docs/architecture/R
 
 - **v0.1 (Released):** Core domain types, three-valued `Measured[T]`, Gate Taxonomy A–G runtime engine, AccountRiskGate with reduce-only immunity, ExecutionSafetyGate, PositionGroup intact/broken-leg classifier, strict-schema Agent contracts, 4-stage pipeline, and runnable paper example.
 - **v0.2 (Released):** Pure-Python Black-Scholes-Merton pricing (`core/pricing.py`), multi-underlying correlated `ScenarioStressEngine` (`core/stress.py`) integrated into `AccountRiskGate`, dividend & early-assignment coverage monitor (`core/assignment.py` distinguishing `CHECKED_CLEAR` / `UNCHECKED` / `RISK_DETECTED`), and deterministic `ReplayHarness` (`runtime/replay.py`).
-- **v0.3 (Current):** Late-fill & cancel-race `ReconciliationEngine` (`core/reconciliation.py`), narrow `BrokerAdapter` protocol, zero-Docker `InMemoryPaperBroker`, and `ExecutionController` (`runtime/broker.py`) integrating single-executor leases, idempotency, and broker position drift checks.
-- **v0.4:** Optional shadow-ledger evaluation harness (comparing net-of-cost incremental edge against no-trade and naive baselines) and reference live/paper SDK adapters (Alpaca & IBKR).
+- **v0.3 (Released):** Late-fill & cancel-race `ReconciliationEngine` (`core/reconciliation.py`), narrow `BrokerAdapter` protocol, zero-Docker `InMemoryPaperBroker`, and `ExecutionController` (`runtime/broker.py`) integrating single-executor leases, idempotency, and broker position drift checks.
+- **v0.4 (Current):** Asynchronous Class E/F `ShadowLedger` (`runtime/shadow_ledger.py`) comparing net-of-cost edge against no-trade and naive baselines, zero-dependency `OpenAIStructuredAdvisor` (`agent/openai_adapter.py`) with strict JSON Schema + deterministic provenance + fail-safe `NO_TRADE` degradation, and CI wheel/sdist build verification.
 
 ---
 

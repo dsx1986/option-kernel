@@ -40,3 +40,6 @@ jobs:
 
       - name: Pytest
         run: uv run --python ${{ matrix.python-version }} pytest --cov=option_kernel --cov-report=term-missing
+
+      - name: Build wheel and sdist
+        run: uv build --python ${{ matrix.python-version }}

@@ -60,10 +60,10 @@ To keep `option-kernel` permanently maintainable:
 - Dividend & expiration early-assignment monitor (`core/assignment.py`) with explicit `CHECKED_CLEAR` vs. `UNCHECKED` vs. `RISK_DETECTED` coverage semantics.
 - Deterministic snapshot replay harness (`runtime/replay.py`) for regression testing.
 
-### v0.3 — Broker Adapter Protocol & Reconciliation Engine (Current)
+### v0.3 — Broker Adapter Protocol & Reconciliation Engine (Released)
 - Late-fill, cancel-race, duplicate-fill, and missing-price `ReconciliationEngine` (`core/reconciliation.py`) with broker position drift detection.
 - Minimal `BrokerAdapter` protocol, zero-Docker `InMemoryPaperBroker`, and `ExecutionController` (`runtime/broker.py`) enforcing single-executor leases + idempotent submission.
 
-### v0.4 — Shadow Ledger & Edge Attribution
-- Asynchronous Class E/F shadow ledger scoring net-of-cost strategy decisions against no-trade and naive directional baselines.
-- Plug-and-play OpenAI Structured Outputs adapter reference in `option_kernel.agent`.
+### v0.4 — Shadow Ledger & Structured Outputs Advisor (Current)
+- Asynchronous Class E/F `ShadowLedger` (`runtime/shadow_ledger.py`) scoring net-of-cost strategy decisions against no-trade and naive directional baselines, emitting Class F promotion verdicts that never synchronously block single orders.
+- Model-agnostic `OpenAIStructuredAdvisor` (`agent/openai_adapter.py`) with strict JSON Schema generation, deterministic `DecisionProvenance`, and fail-safe `NO_TRADE` degradation on provider failures.
