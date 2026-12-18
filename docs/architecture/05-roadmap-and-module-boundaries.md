@@ -74,15 +74,15 @@ To keep `option-kernel` permanently maintainable:
 - Full 9 higher-order Merton Greeks (`vanna`, `charm`, `volga`, `veta`, `vera`, `speed`, `color`, `zomma`, `ultima`) and portfolio **Dollar-Greeks** (`core/greeks.py`).
 - Breeden-Litzenberger risk-neutral implied distribution + butterfly arbitrage check, Yang-Zhang overnight-gap volatility, HAR-RV, and VRP decomposition (`core/volatility.py`).
 
-### v0.6 — Multi-Leg Structure Factory, Assignment Cascade & Capital Allocator (Current)
+### v0.6 — Multi-Leg Structure Factory, Assignment Cascade & Capital Allocator (Released)
 - Canonical multi-leg structure builders & family invariants (`core/structures.py`) with synthetic combo friction and **planned-horizon valuation** matrices.
 - Post-assignment buying-power cascade simulator (`core/cascade.py`) tracking post-assignment BP ratio and naked paired-long-leg risk.
 - `DailyLossLatch` (`REDUCE_ONLY` drawdown latch) and order-invariant `CapitalAllocator` with correlation penalty and exit-headroom reservation (`core/allocator.py`).
 
-### v0.7 — Execution Microstructure & Implementation Shortfall (Next)
-- Spread-state classifier with explicit `NO_PRIOR_BASELINE` semantics, multi-contract liquidity envelope, backward deadline limit-pricing ladder, and CFA Implementation Shortfall / fill markout attribution (`core/microstructure.py`).
+### v0.7 — Execution Microstructure & Implementation Shortfall (Current)
+- Spread-state classifier with hysteresis & explicit `NO_PRIOR_BASELINE` semantics, multi-contract liquidity envelope, backward deadline limit-pricing ladder, and CFA Implementation Shortfall / fill markout attribution (`core/microstructure.py`).
 
-### v0.8 — Full Position Lifecycle & Forced-Exit Arbiter
+### v0.8 — Full Position Lifecycle & Forced-Exit Arbiter (Next)
 - Whole-structure natural-price valuation vs. broken-leg fallback, triple-barrier / DTE-bucket policy with immutable `opened_at` clock, honest roll accounting, and single-executor `ExitArbiter` (`core/lifecycle_policy.py`).
 
 ### v1.0 — Production Optional Adapters, CLI & PyPI Release
