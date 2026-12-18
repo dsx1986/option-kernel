@@ -1,0 +1,190 @@
+# option-kernel
+
+**The deterministic safety kernel, account-wide risk gate engine, and typed AI-agent runtime for US equity options trading.**
+
+[![CI](https://github.com/dsx1986/option-kernel/actions/workflows/ci.yml/badge.svg)](https://github.com/dsx1986/option-kernel/actions/workflows/ci.yml)
+[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-green.svg)](LICENSE)
+[![Typing: Pyright Strict](https://img.shields.io/badge/typing-pyright%20strict-brightgreen.svg)](pyproject.toml)
+
+---
+
+## Why `option-kernel` Exists
+
+Most open-source trading frameworks treat options like stocks—evaluating one signal at a time, coercing missing Greeks or open interest to `0`, scattering risk checks across ten layers, and letting LLM agents emit free-form text parsed by fragile regexes.
+
+On the other extreme, production autonomous options systems often collapse under **meta-governance bloat**: dozens of Docker services, hundreds of database tables, competing execution engines, and audit/metadata checks that accidentally kill valid risk-reducing exits.
+
+`option-kernel` distills hard-won production lessons from operating autonomous multi-leg US options trading systems into a **small, strongly typed, zero-bloat Python kernel**:
+
+- **Zero heavy dependencies in `option_kernel.core`** — pure Python + Pydantic v2; runs locally with `uv run pytest` and zero Docker containers.
+- **Survive → Consistent → Profit** — every order is evaluated against the **entire account** (open positions + in-flight orders + expiration/assignment obligations), never in isolation.
+- **Formal Gate Taxonomy (A–G)** — structurally guarantees that **only Class A (account risk), Class B (execution correctness), and broker-unenforced Class C** can synchronously reject an order. Missing data degrades explicitly to `unknown` (Class D); strategy opinions (Class E) and audit/metadata checks (Class G) can **never** kill a valid trade or block an exit.
+- **Reduce-Only Exit Immunity** — verified risk-reducing exits are never blocked by entry risk caps, strategy cooldowns, or LLM failures.
+- **Intact Spread vs. Broken/Residual Leg Truth** — separates whole-spread valuation from broken-leg/residual-leg exposure, late fills, and single-executor ownership.
+- **Deterministic Kernel × Strict Schema LLM Boundary** — deterministic code owns all math, Greeks aggregation, risk limits, sizing, and broker payloads; AI agents receive compact typed fact packets and output strict Pydantic enums/schemas only.
+
+---
+
+## Architecture
+
+```mermaid
+flowchart LR
+    M["Market & Account Snapshot<br/>(Positions + In-Flight + Quotes)"] --> S1["Stage 1: DataReady (Class D)<br/>Explicit pass / fail / unknown<br/>Never coerce missing to 0"]
+    S1 --> S2["Stage 2: StrategySelect (Class E)<br/>Deterministic rules or<br/>Strict-Schema LLM Agent"]
+    S2 --> S3["Stage 3: AccountRiskGate (Class A)<br/>Account-wide exposure & caps<br/>Reduce-only exit immunity"]
+    S3 --> S4["Stage 4: ExecutionSafetyGate (Class B)<br/>Quote freshness, leg integrity,<br/>Idempotency & broken-leg guard"]
+    S4 --> E["Broker / Paper Adapter<br/>Single Active Executor Lease"]
+    S1 -.-> G["Async Audit & Telemetry (Class G)<br/>Never blocks order path"]
+    S2 -.-> G
+    S3 -.-> G
+    S4 -.-> G
+```
+
+### Layered Package Boundaries
+
+| Layer | Module | Dependencies | Responsibility |
+|---|---|---|---|
+| **Core Kernel** | `option_kernel.core` | `pydantic` only | Domain types, three-valued `Measured[T]`, Gate Taxonomy A–G engine, AccountRiskGate, ExecutionSafetyGate, PositionGroup & ThesisLineage lifecycle |
+| **Agent Boundary** | `option_kernel.agent` | `option_kernel.core` | Compact typed context packets and strict-schema `AgentDecisionPacket` contracts (zero free-text regex parsing) |
+| **Runtime** | `option_kernel.runtime` | `option_kernel.core`, `agent` | Composable 4-stage `DecisionPipeline`, in-memory paper/replay sandbox, and future broker adapters |
+
+---
+
+## Gate Taxonomy (A–G)
+
+Every check in `option-kernel` must declare its `GateClass`. The `GateEngine` enforces this contract at runtime:
+
+| Class | Protects Against | Can Synchronously Block? | On Failure / Missing Data |
+|---|---|---|---|
+| **A — Account Risk** | Loss beyond budget, concentration, Greeks/margin limits, kill switch | **Yes** (hard block, never retryable) | Block risk-increasing entries; **never block verified reduce-only exits** |
+| **B — Execution Safety** | Stale quote at submit, invalid legs/qty, duplicate intent, naked split-leg | **Yes** (hard block) | Reject malformed/stale/duplicate submit |
+| **C — Compliance / Broker** | PDT, option approval level, broker quantity limits | **Only if broker does not enforce** | Block only when explicitly marked broker-unenforced |
+| **D — Data Quality** | Unreported OI, missing IV/Greeks, feed lag | **Never directly** | Mark `unknown` & degrade; Class A decides if entry is provably safe |
+| **E — Strategy Judgment** | Trade selection, playbook preference, LLM choice | **Never as platform gate** | Recorded in decision/shadow ledger |
+| **F — Statistics / Promotion** | Scaling without sample size / statistical evidence | **Never single-trade block** | Sizing / tiering only |
+| **G — Audit / Metadata** | Missing citation, trace receipt, telemetry lag | **Never** | Emit async alert/audit record only |
+
+---
+
+## Quickstart
+
+```bash
+git clone https://github.com/dsx1986/option-kernel.git
+cd option-kernel
+uv sync --extra dev
+
+# Run the runnable zero-Docker paper pipeline example
+uv run python examples/minimal_paper_flow.py
+
+# Run strict checks
+uv run ruff check src tests examples
+uv run pyright
+uv run pytest
+```
+
+### Minimal Code Example
+
+```python
+from datetime import datetime, timezone
+from decimal import Decimal
+
+from option_kernel.core.execution import ExecutionSafetyConfig, ExecutionSafetyGate
+from option_kernel.core.gates import GateEngine
+from option_kernel.core.risk import AccountRiskConfig, AccountRiskGate
+from option_kernel.core.types import (
+    AccountSnapshot,
+    Greeks,
+    IntentPurpose,
+    LegSide,
+    Measured,
+    OptionContract,
+    OptionLeg,
+    OptionRight,
+    OrderIntent,
+    Quote,
+)
+from option_kernel.runtime.pipeline import DecisionPipeline
+
+now = datetime.now(timezone.utc)
+long_call = OptionContract(
+    symbol="SPY270115C00600000",
+    underlying="SPY",
+    expiration=now.date(),
+    strike=Decimal("600"),
+    right=OptionRight.CALL,
+)
+short_call = OptionContract(
+    symbol="SPY270115C00605000",
+    underlying="SPY",
+    expiration=now.date(),
+    strike=Decimal("605"),
+    right=OptionRight.CALL,
+)
+
+intent = OrderIntent(
+    intent_id="intent-spy-debit-001",
+    thesis_id="thesis-spy-trend-01",
+    purpose=IntentPurpose.OPEN_RISK,
+    legs=(
+        OptionLeg(contract=long_call, side=LegSide.BUY_TO_OPEN, quantity=1),
+        OptionLeg(contract=short_call, side=LegSide.SELL_TO_OPEN, quantity=1),
+    ),
+    limit_price=Decimal("2.10"),
+    max_defined_loss=Decimal("210"),
+    created_at=now,
+)
+
+account = AccountSnapshot(
+    account_id="paper-01",
+    as_of=now,
+    net_liquidation=Decimal("25000"),
+    available_cash=Decimal("18000"),
+    buying_power=Decimal("18000"),
+    positions=(),
+    in_flight_orders=(),
+    portfolio_greeks=Measured.known(Greeks(delta=Decimal("0"), gamma=Decimal("0"), theta=Decimal("0"), vega=Decimal("0"))),
+)
+
+quotes = {
+    long_call.symbol: Quote(bid=Decimal("5.00"), ask=Decimal("5.10"), as_of=now, open_interest=Measured.known(1200)),
+    short_call.symbol: Quote(bid=Decimal("2.90"), ask=Decimal("3.00"), as_of=now, open_interest=Measured.known(950)),
+}
+
+pipeline = DecisionPipeline(
+    gate_engine=GateEngine(),
+    risk_gate=AccountRiskGate(AccountRiskConfig(max_account_risk_pct=Decimal("0.05"))),
+    execution_gate=ExecutionSafetyGate(ExecutionSafetyConfig(max_quote_age_seconds=15)),
+)
+
+result = pipeline.evaluate(intent=intent, account=account, quotes=quotes, now=now)
+print(result.approved, result.blocking_reasons)
+```
+
+---
+
+## Architecture & Design Documentation
+
+Start with the v1 design documents in [`docs/architecture/`](docs/architecture/README.md):
+
+1. [00 — Overview & Hard-Won Lessons](docs/architecture/00-overview-and-lessons.md): Why `option-kernel` exists and the anti-bloat principles behind it.
+2. [01 — Survive → Consistent → Profit](docs/architecture/01-survive-consistent-profit.md): Account-wide risk modeling, `unknown` truth semantics, and reduce-only immunity.
+3. [02 — Gate Taxonomy (A–G) & 4-Stage Pipeline](docs/architecture/02-gate-taxonomy-and-pipeline.md): Separating hard safety gates from data degradation, strategy, and audit.
+4. [03 — Lifecycle, Multi-Leg Truth & Reconciliation](docs/architecture/03-lifecycle-and-reconciliation.md): Thesis lineage, intact spread vs. broken-leg detection, late fills, and executor leases.
+5. [04 — Deterministic Kernel × LLM Boundary](docs/architecture/04-deterministic-kernel-and-llm-boundary.md): Strict schema contracts and deterministic provenance without regex guards.
+6. [05 — Roadmap & Module Boundaries](docs/architecture/05-roadmap-and-module-boundaries.md): Packaging boundaries and v0.1 → v0.4 milestones.
+
+---
+
+## Roadmap
+
+- **v0.1 (Current):** Core domain types, three-valued `Measured[T]`, Gate Taxonomy A–G runtime engine, AccountRiskGate with reduce-only immunity, ExecutionSafetyGate, PositionGroup intact/broken-leg classifier, strict-schema Agent contracts, 4-stage pipeline, and runnable paper example.
+- **v0.2:** Deterministic scenario stress engine (joint spot/IV/time shock across shared underlyings), dividend/early-assignment calendar check with explicit `unchecked` vs. `clear` coverage, and replay test harness.
+- **v0.3:** Thin broker adapter protocol + reference paper adapters (Alpaca & IBKR) with idempotent reconciliation and late-fill state machine.
+- **v0.4:** Optional shadow-ledger evaluation harness (comparing net-of-cost incremental edge against no-trade and naive baselines).
+
+---
+
+## License
+
+Apache License 2.0 — see [LICENSE](LICENSE).
