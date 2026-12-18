@@ -9,6 +9,7 @@ from decimal import Decimal
 from pydantic import BaseModel, ConfigDict, Field
 
 from option_kernel.core.gates import GateClass, GateOutcome, GateVerdict
+from option_kernel.core.symbols import duplicate_leg_symbols
 from option_kernel.core.types import AccountSnapshot, OrderIntent, Quote
 
 
@@ -50,8 +51,7 @@ class ExecutionSafetyGate:
             )
 
         # 2. Duplicate contract symbol inside same intent.
-        leg_symbols = [leg.contract.symbol for leg in intent.legs]
-        if len(leg_symbols) != len(set(leg_symbols)):
+        if duplicate_leg_symbols(leg.contract.symbol for leg in intent.legs):
             verdicts.append(
                 GateVerdict(
                     gate_name="leg_uniqueness",

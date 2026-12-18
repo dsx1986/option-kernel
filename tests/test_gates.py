@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from option_kernel.core.gates import GateClass, GateEngine, GateOutcome, GateVerdict
+from option_kernel.core.gates import GateClass, GateEngine, GateOutcome, GateStage, GateVerdict
 
 
 @pytest.mark.parametrize(
@@ -70,3 +70,22 @@ def test_class_a_and_b_hard_block_orders(gate_class: GateClass) -> None:
     assert summary.approved is False
     assert summary.contract_violations == ()
     assert len(summary.blocking_reasons) == 1
+
+
+def test_stage_ownership_does_not_confer_blocking_authority() -> None:
+    assert {gate: gate.stage for gate in GateClass} == {
+        GateClass.A: GateStage.ACCOUNT_RISK,
+        GateClass.B: GateStage.EXECUTION_SAFETY,
+        GateClass.C: GateStage.EXECUTION_SAFETY,
+        GateClass.D: GateStage.DATA_READY,
+        GateClass.E: GateStage.STRATEGY_SELECT,
+        GateClass.F: GateStage.STRATEGY_SELECT,
+        GateClass.G: None,
+    }
+    for enforced in (False, True):
+        allowed = (
+            {GateClass.A, GateClass.B} if enforced else {GateClass.A, GateClass.B, GateClass.C}
+        )
+        assert {
+            gate for gate in GateClass if gate.may_synchronously_block(broker_enforced=enforced)
+        } == allowed

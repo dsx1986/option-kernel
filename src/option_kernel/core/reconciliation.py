@@ -2,13 +2,16 @@
 
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Sequence
 from datetime import datetime
 from decimal import Decimal
 from enum import StrEnum
+from math import isfinite
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from option_kernel.core.symbols import canonical_leg_symbol
 from option_kernel.core.types import Measured, Position
 
 
@@ -107,6 +110,44 @@ class PositionDriftKind(StrEnum):
     MISSING_AT_BROKER = "MISSING_AT_BROKER"
     UNEXPECTED_AT_BROKER = "UNEXPECTED_AT_BROKER"
     QUANTITY_MISMATCH = "QUANTITY_MISMATCH"
+
+
+def position_drift_kind(
+    local_qty: float | Decimal | None,
+    broker_qty: float | Decimal | None,
+    *,
+    tolerance: float = 0.0,
+) -> PositionDriftKind | None:
+    """Compare signed quantities from complete inventory snapshots.
+
+    None denotes an absent row, never an unreadable quantity on a present row.
+    Preserve exact Decimal comparisons and distinguish explicit flat rows.
+    """
+    if not isfinite(tolerance) or tolerance < 0:
+        raise ValueError("Invalid quantity tolerance.")
+    if any(q is not None and not isfinite(q) for q in (local_qty, broker_qty)):
+        raise ValueError("Non-finite inventory quantity.")
+    if local_qty is None:
+        return None if broker_qty is None else PositionDriftKind.UNEXPECTED_AT_BROKER
+    if broker_qty is None:
+        return PositionDriftKind.MISSING_AT_BROKER
+    if local_qty == broker_qty:
+        return None
+    if tolerance:
+        if isinstance(local_qty, Decimal) or isinstance(broker_qty, Decimal):
+            delta = abs(Decimal(local_qty) - Decimal(broker_qty))
+        else:
+            delta = abs(local_qty - broker_qty)
+        if delta <= tolerance:
+            return None
+    return PositionDriftKind.QUANTITY_MISMATCH
+
+
+def _net_inventory(positions: Sequence[Position]) -> dict[str, int]:
+    net: Counter[str] = Counter()
+    for row in positions:
+        net[canonical_leg_symbol(row.contract.symbol)] += row.quantity
+    return {symbol: quantity for symbol, quantity in net.items() if quantity}
 
 
 class PositionDrift(BaseModel):
@@ -289,46 +330,32 @@ class ReconciliationEngine:
         broker_positions: Sequence[Position],
     ) -> tuple[PositionDrift, ...]:
         """Compare local ledger positions against authoritative broker positions."""
-        local_map = {p.contract.symbol: p.quantity for p in local_positions}
-        broker_map = {p.contract.symbol: p.quantity for p in broker_positions}
+        local_map = _net_inventory(local_positions)
+        broker_map = _net_inventory(broker_positions)
         all_symbols = sorted(set(local_map) | set(broker_map))
 
         drifts: list[PositionDrift] = []
         for sym in all_symbols:
+            kind = position_drift_kind(local_map.get(sym), broker_map.get(sym))
+            if kind is None:
+                continue
             local_q = local_map.get(sym, 0)
             broker_q = broker_map.get(sym, 0)
-            if local_q == broker_q:
-                continue
-            if broker_q == 0:
-                drifts.append(
-                    PositionDrift(
-                        contract_symbol=sym,
-                        kind=PositionDriftKind.MISSING_AT_BROKER,
-                        local_qty=local_q,
-                        broker_qty=0,
-                        detail=f"Local ledger holds {local_q} {sym}, but broker reports 0.",
-                    )
-                )
-            elif local_q == 0:
-                drifts.append(
-                    PositionDrift(
-                        contract_symbol=sym,
-                        kind=PositionDriftKind.UNEXPECTED_AT_BROKER,
-                        local_qty=0,
-                        broker_qty=broker_q,
-                        detail=f"Broker holds {broker_q} {sym}, missing from local ledger.",
-                    )
-                )
+            if kind is PositionDriftKind.MISSING_AT_BROKER:
+                detail = f"Local ledger holds {local_q} {sym}, but broker reports 0."
+            elif kind is PositionDriftKind.UNEXPECTED_AT_BROKER:
+                detail = f"Broker holds {broker_q} {sym}, missing from local ledger."
             else:
-                drifts.append(
-                    PositionDrift(
-                        contract_symbol=sym,
-                        kind=PositionDriftKind.QUANTITY_MISMATCH,
-                        local_qty=local_q,
-                        broker_qty=broker_q,
-                        detail=f"Quantity mismatch on {sym}: local={local_q}, broker={broker_q}.",
-                    )
+                detail = f"Quantity mismatch on {sym}: local={local_q}, broker={broker_q}."
+            drifts.append(
+                PositionDrift(
+                    contract_symbol=sym,
+                    kind=kind,
+                    local_qty=local_q,
+                    broker_qty=broker_q,
+                    detail=detail,
                 )
+            )
         return tuple(drifts)
 
     def _require_order(self, intent_id: str) -> TrackedOrder:

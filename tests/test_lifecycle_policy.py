@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
@@ -26,6 +27,11 @@ from option_kernel import (
     evaluate_triple_barrier,
     invalidation_cooldown_until,
     value_position_group,
+)
+from option_kernel.core.lifecycle_policy import (
+    ExitPolicyAction,
+    ExitPolicySeverity,
+    arbitrate_exit_policy,
 )
 
 
@@ -220,3 +226,25 @@ def test_invalidation_cooldown_roll_accounting_and_exit_arbiter_precedence() -> 
     assert dec.winning_signal is not None
     assert dec.winning_signal.kind == ExitSignalKind.BROKEN_LEG_UNCOVERED_SHORT
     assert len(dec.triggered_signals) == 2
+
+
+def test_policy_vote_precedence_and_stable_audit_order() -> None:
+    @dataclass(frozen=True)
+    class Vote:
+        priority: int
+        severity: ExitPolicySeverity
+        action: ExitPolicyAction
+        triggered: bool = True
+
+    inactive = Vote(0, ExitPolicySeverity.CRITICAL, ExitPolicyAction.EXIT, False)
+    critical = Vote(4, ExitPolicySeverity.CRITICAL, ExitPolicyAction.REDUCE)
+    warning = Vote(1, ExitPolicySeverity.WARN, ExitPolicyAction.EXIT)
+    weaker = Vote(0, ExitPolicySeverity.WARN, ExitPolicyAction.REDUCE)
+    tie = Vote(2, ExitPolicySeverity.WARN, ExitPolicyAction.EXIT)
+    winner, active = arbitrate_exit_policy(
+        (inactive, critical, tie, warning, weaker), kind_priority=lambda v: v.priority
+    )
+    assert winner is critical
+    assert active == (weaker, warning, tie, critical)
+    assert arbitrate_exit_policy(active[:-1], kind_priority=lambda v: v.priority)[0] is warning
+    assert arbitrate_exit_policy((inactive,), kind_priority=lambda v: v.priority) == (None, ())

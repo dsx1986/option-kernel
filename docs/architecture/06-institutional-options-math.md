@@ -1,4 +1,4 @@
-# 06 — Institutional Options Math & Volatility Dynamics (v0.5 / v1.1 / v1.2)
+# 06 — Institutional Options Math & Volatility Dynamics (v0.5 / v1.1 / v1.2 / v1.3)
 
 Most open-source Python options tools stop at European Black-Scholes and a `float | None` IV solver. Real US equity options trading fails quickly under those simplifications: US equity contracts are American-style with discrete dividends, vendor quotes regularly violate European no-arbitrage bounds at the close, raw per-contract Greeks cannot be summed across SPY/IWM/NVDA, and overnight gaps dominate intraday realized variance.
 
@@ -25,7 +25,7 @@ For latency-sensitive chain loops or custom pricers, `core/pricing.py` and `core
 
 ---
 
-## 2. American Binomial Pricing With Discrete Dividends (`core/american.py`)
+## 2. American Binomial Pricing (`core/american.py`)
 
 US equity and ETF options are American-style. Using European BSM systematically underprices deep-ITM American puts and pre-ex-dividend American calls.
 
@@ -34,6 +34,10 @@ US equity and ETF options are American-style. Using European BSM systematically 
   - `american_price`, `european_price`, and explicit `early_exercise_premium = american_price - european_price`,
   - `exercise_immediately: bool` (flags immediate early-exercise optimality at `t=0`),
   - First-order Greeks (`delta`, `gamma`, `theta`, `vega`) via central tree bumps.
+
+For continuous dividend yields, `crr_price_and_boundary` shares the scalar lattice and cached `crr_tree_shape` with the discrete-dividend pricer. Passing a NumPy-compatible backend enables vectorized induction without making NumPy a dependency. Exercise boundaries are returned from root to expiry in years remaining, with missing spots represented by `None`.
+
+`crr_relative_bump_greeks` reports the sensitivity to a relative volatility change of 1% (minimum bump 0.0001) for vega and vanna. `price_american_crr` uses an absolute volatility bump of 0.01 for vega. The relative-bump API leaves theta and charm unknown when one calendar day or less remains.
 
 ---
 
@@ -53,6 +57,8 @@ Summing raw share-deltas across a `$600` ETF and a `$140` stock is meaningless. 
 - `vega_dollars_1pct = vega_per_1pct * multiplier * signed_qty` (via `scalar_vega_dollars(..., vega_unit="per_unit_vol"|"per_1pct_vol")`)
 
 For numeric downstream math requiring full double precision, `compute_raw_secondary_greeks` exposes `RawSecondaryGreeks` (`d1`, `d2`, and all 9 Merton Greeks without `_q6` rounding), with `compute_secondary_greeks`, `compute_vanna`, and `compute_vomma` delegating directly to it, alongside `reproject_delta_on_iv_jump` for portfolio IV-jump delta shifts.
+
+For IV jumps, an absent or non-finite vanna leaves the input delta unchanged and returns `vanna=None` with `applicable=False`. A measured zero remains distinguishable.
 
 **Three-valued propagation:** If any active leg lacks valid Greeks or spot, portfolio aggregates report explicit `Measured.unknown(...)` rather than summing partial legs as if missing legs were `0`.
 

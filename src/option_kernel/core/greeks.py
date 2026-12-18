@@ -410,7 +410,7 @@ class VannaReprojectedDelta:
 
     position_id: str
     symbol: str
-    vanna: float
+    vanna: float | None
     delta_before: float
     delta_shift: float
     delta_after: float
@@ -440,13 +440,15 @@ def reproject_delta_on_iv_jump(
     iv_diff = event.iv_after - event.iv_before
     reprojected: list[VannaReprojectedDelta] = []
     for position in positions:
-        applicable = position.symbol == event.symbol and position.vanna is not None
-        if not applicable:
+        vanna_val = position.vanna
+        if vanna_val is not None and not math.isfinite(vanna_val):
+            vanna_val = None
+        if position.symbol != event.symbol or vanna_val is None:
             reprojected.append(
                 VannaReprojectedDelta(
                     position_id=position.position_id,
                     symbol=position.symbol,
-                    vanna=position.vanna or 0.0,
+                    vanna=vanna_val,
                     delta_before=position.delta,
                     delta_shift=0.0,
                     delta_after=position.delta,
@@ -455,7 +457,6 @@ def reproject_delta_on_iv_jump(
                 )
             )
             continue
-        vanna_val = position.vanna or 0.0
         shift = vanna_val * iv_diff
         new_delta = position.delta + shift
         if shift > 1e-9:

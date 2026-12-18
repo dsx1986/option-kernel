@@ -57,3 +57,9 @@ If a position is rolled to a new expiration, the old group's realized PnL is clo
 Independent monitors (fast stop-loss watcher, expiration watchdog, EOD flatten job, portfolio review cycle) may all **detect** risk independently, but **only one active executor may hold an execution lease for a given `PositionGroup` (or account-wide flatten scope) at any moment**.
 
 `ExecutorLeaseRegistry` enforces non-overlapping leases with explicit expiration (`expires_at`), preventing race conditions where a fast monitor and a slow review cycle simultaneously emit conflicting exit orders for the same legs.
+
+## 6. Contract identity and signed inventory
+
+`core.symbols.compact_occ_symbol` recognizes compact, root-padded and `O:`-prefixed identifiers. Syntax recognition is separate from calendar and strike validation in `runtime.adapters.occ.parse_occ_option_symbol`. The Class B uniqueness check uses `duplicate_leg_symbols` before submission, so an alias cannot stand in for a second contract. `combo_contract_set` is for matching inventory only. An order comparison must also retain leg counts, sides, ratios, open/close intents and signed prices.
+
+`ReconciliationEngine.reconcile_positions` compares complete inventories by summing signed lots on each canonical symbol. `position_drift_kind` also supports an explicit absolute tolerance for floating-point projections. Exact comparison is the default. A missing row in a complete snapshot differs from an explicit zero. Callers must withhold incomplete snapshots and reject unreadable quantities before asserting absence. No reconciliation helper has broker write authority.

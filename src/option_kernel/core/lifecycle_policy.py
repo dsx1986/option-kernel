@@ -4,10 +4,11 @@ session invalidation cooldown, honest roll accounting, and single-executor ExitA
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from datetime import datetime, time, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from enum import StrEnum
+from typing import Protocol, TypeVar
 from zoneinfo import ZoneInfo
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -402,6 +403,61 @@ _ACTION_PRIORITY: dict[ExitAction, int] = {
     ExitAction.REDUCE: 1,
     ExitAction.HOLD: 2,
 }
+
+
+class ExitPolicyAction(StrEnum):
+    NO_ACTION = "no_action"
+    REDUCE = "reduce"
+    EXIT = "exit"
+
+
+class ExitPolicySeverity(StrEnum):
+    INFO = "info"
+    WARN = "warn"
+    CRITICAL = "critical"
+
+
+class ExitPolicyVote(Protocol):
+    """Advisory template decision, separate from an executable monitor signal."""
+
+    @property
+    def triggered(self) -> bool: ...
+
+    @property
+    def severity(self) -> ExitPolicySeverity: ...
+
+    @property
+    def action(self) -> ExitPolicyAction: ...
+
+
+_Vote = TypeVar("_Vote", bound=ExitPolicyVote)
+_SEVERITY_ORDER = {
+    ExitPolicySeverity.CRITICAL: 2,
+    ExitPolicySeverity.WARN: 1,
+    ExitPolicySeverity.INFO: 0,
+}
+_POLICY_ACTION_ORDER = {
+    ExitPolicyAction.EXIT: _ACTION_PRIORITY[ExitAction.EXIT],
+    ExitPolicyAction.REDUCE: _ACTION_PRIORITY[ExitAction.REDUCE],
+    ExitPolicyAction.NO_ACTION: _ACTION_PRIORITY[ExitAction.HOLD],
+}
+
+
+def arbitrate_exit_policy(
+    decisions: Iterable[_Vote], *, kind_priority: Callable[[_Vote], int]
+) -> tuple[_Vote | None, tuple[_Vote, ...]]:
+    """Select by severity, then action, then caller-defined template order.
+
+    Preserve stable template order for the audit snapshot and identical ties.
+    This does not dispatch orders or override the forced-exit arbiter.
+    """
+    triggered = tuple(sorted((d for d in decisions if d.triggered), key=kind_priority))
+    winner = max(
+        triggered,
+        key=lambda d: (_SEVERITY_ORDER.get(d.severity, -1), -_POLICY_ACTION_ORDER.get(d.action, 3)),
+        default=None,
+    )
+    return winner, triggered
 
 
 class ExitSignal(BaseModel):

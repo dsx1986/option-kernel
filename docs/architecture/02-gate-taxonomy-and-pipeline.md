@@ -33,6 +33,8 @@ Stage 3: AccountRiskGate     (Class A)  -> Enforce account-wide budget, in-fligh
 Stage 4: ExecutionSafetyGate (Class B)  -> Enforce quote freshness, leg integrity, idempotency, split-leg safety
 ```
 
+`GateClass.stage` assigns each check its `GateStage`. Class F belongs to `StrategySelect` for sizing or promotion. Class C belongs to `ExecutionSafetyGate` and depends on broker enforcement. Class G has no synchronous stage. `GateClass.may_synchronously_block(broker_enforced=...)` is the common authority for registry checks and `GateVerdict`.
+
 ### Design Invariants Between Stages
 
 1. **No cross-stage patch leaks:** Stage 2 (`StrategySelect`) owns strategy selection and preferences. Downstream gates (Stages 3 and 4) never contain strategy-specific relaxation hacks.

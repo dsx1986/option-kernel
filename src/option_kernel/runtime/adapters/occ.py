@@ -2,26 +2,25 @@
 
 from __future__ import annotations
 
-import re
 from datetime import date
 from decimal import Decimal
 
+from option_kernel.core.symbols import compact_occ_symbol
 from option_kernel.core.types import OptionContract, OptionRight
 
-_OCC_PATTERN = re.compile(r"^([A-Z.]{1,6})\s*(\d{2})(\d{2})(\d{2})([CP])(\d{8})$")
 
-
-def parse_occ_option_symbol(symbol: str, *, multiplier: int = 100) -> OptionContract:
+def parse_occ_option_symbol(
+    symbol: str, *, multiplier: int = 100, max_root_length: int | None = 6
+) -> OptionContract:
     """Parse an OCC equity option symbol (e.g. 'SPY270115C00600000') into OptionContract."""
-    cleaned = symbol.strip().upper()
-    match = _OCC_PATTERN.match(cleaned)
-    if match is None:
+    cleaned = compact_occ_symbol(symbol, allow_dots=True, max_root_length=max_root_length)
+    if cleaned is None:
         raise ValueError(f"Invalid OCC option symbol: '{symbol}'.")
 
-    underlying, yy, mm, dd, right_ch, strike_raw = match.groups()
-    expiration = date(2000 + int(yy), int(mm), int(dd))
-    strike = Decimal(int(strike_raw)) / Decimal("1000")
-    right = OptionRight.CALL if right_ch == "C" else OptionRight.PUT
+    underlying = cleaned[:-15]
+    expiration = date(2000 + int(cleaned[-15:-13]), int(cleaned[-13:-11]), int(cleaned[-11:-9]))
+    strike = Decimal(int(cleaned[-8:])) / Decimal("1000")
+    right = OptionRight.CALL if cleaned[-9] == "C" else OptionRight.PUT
     return OptionContract(
         symbol=cleaned,
         underlying=underlying,

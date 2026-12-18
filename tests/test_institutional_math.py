@@ -69,6 +69,7 @@ from option_kernel import (
     yang_zhang_float_volatility,
     yang_zhang_volatility,
 )
+from option_kernel.core.american import crr_price_and_boundary, crr_relative_bump_greeks
 
 
 def _raw_bs_metrics(
@@ -427,12 +428,12 @@ def test_raw_secondary_greeks_and_scalar_dollar_conventions() -> None:
     )
 
     # Scalar dollar Greeks honor both per_unit_vol and per_1pct_vol conventions.
-    assert scalar_cash_delta_dollars(0.5, 600.0, 200.0) == pytest.approx(60000.0)
-    assert scalar_gamma_dollars(0.01, 600.0, 200.0) == pytest.approx(720000.0)
-    assert scalar_gamma_dollars_1pct(0.01, 600.0, 200.0) == pytest.approx(36.0)
-    assert scalar_theta_dollars(-0.1, 200.0) == pytest.approx(-20.0)
-    assert scalar_vega_dollars(25.0, 200.0, vega_unit="per_unit_vol") == pytest.approx(50.0)
-    assert scalar_vega_dollars(0.25, 200.0, vega_unit="per_1pct_vol") == pytest.approx(50.0)
+    assert math.isclose(scalar_cash_delta_dollars(0.5, 600.0, 200.0), 60000.0)
+    assert math.isclose(scalar_gamma_dollars(0.01, 600.0, 200.0), 720000.0)
+    assert math.isclose(scalar_gamma_dollars_1pct(0.01, 600.0, 200.0), 36.0)
+    assert math.isclose(scalar_theta_dollars(-0.1, 200.0), -20.0)
+    assert math.isclose(scalar_vega_dollars(25.0, 200.0, vega_unit="per_unit_vol"), 50.0)
+    assert math.isclose(scalar_vega_dollars(0.25, 200.0, vega_unit="per_1pct_vol"), 50.0)
 
 
 def test_lee_mykland_non_bridged_returns_and_jump_self_exclusion() -> None:
@@ -481,8 +482,11 @@ def test_har_rv_direct_ols_projection_guards_and_provenance() -> None:
     unscaled = forecast_har_rv_direct(series, horizon_days=horizon, annualization_factor=1)
     assert unscaled.status is HarRvStatus.OK
     assert unscaled.forecast_annualized_variance is not None
-    assert res.forecast_annualized_variance == pytest.approx(
-        unscaled.forecast_annualized_variance * 252.0, rel=1e-6
+    assert res.forecast_annualized_variance is not None
+    assert math.isclose(
+        res.forecast_annualized_variance,
+        unscaled.forecast_annualized_variance * 252.0,
+        rel_tol=1e-6,
     )
 
     # Constant series -> DEGENERATE_DESIGN, negative input -> NEGATIVE_VARIANCE_INPUT,
@@ -554,7 +558,8 @@ def test_raw_merton_pricing_and_raw_iv_solver_roundtrip_and_bounds() -> None:
         dividend_yield=0.025,
         price_fn=_custom_price,
     )
-    assert sol.converged is True and sol.value == pytest.approx(0.31, abs=1e-7)
+    assert sol.converged is True and sol.value is not None
+    assert math.isclose(sol.value, 0.31, abs_tol=1e-7)
     assert calls <= 12
 
     low, high = european_price_bounds(
@@ -575,9 +580,7 @@ def test_raw_merton_pricing_and_raw_iv_solver_roundtrip_and_bounds() -> None:
         risk_free_rate=0.04,
         dividend_yield=0.025,
     )
-    assert (
-        viol is not None and viol[0] == "price_below_lower_bound" and viol[1] == pytest.approx(-1.0)
-    )
+    assert viol is not None and viol[0] == "price_below_lower_bound" and math.isclose(viol[1], -1.0)
     assert (
         solve_raw_implied_volatility(
             is_call=True,
@@ -610,8 +613,8 @@ def test_vanna_vomma_and_iv_jump_delta_reprojection() -> None:
         risk_free_rate=0.04,
     )
     assert raw.is_known and raw.value is not None
-    assert vanna == pytest.approx(raw.value.vanna)
-    assert vomma == pytest.approx(raw.value.volga)
+    assert math.isclose(vanna, raw.value.vanna)
+    assert math.isclose(vomma, raw.value.volga)
     with pytest.raises(ValueError):
         compute_vanna(spot=0.0, strike=110.0, t_years=0.25, sigma=0.30)
 
@@ -620,8 +623,20 @@ def test_vanna_vomma_and_iv_jump_delta_reprojection() -> None:
         [_Pos("p1", "SPY", 0.4, 5.0), _Pos("p2", "QQQ", 0.2, 3.0)],
         ev,
     )
-    assert out[0].direction == "long_delta" and out[0].delta_shift == pytest.approx(0.25)
+    assert out[0].direction == "long_delta" and math.isclose(out[0].delta_shift, 0.25)
     assert out[1].direction == "flat" and out[1].delta_shift == 0.0
+    missing, invalid, measured_zero = reproject_delta_on_iv_jump(
+        [
+            _Pos("p3", "SPY", 0.4, None),
+            _Pos("p4", "SPY", 0.4, math.nan),
+            _Pos("p5", "SPY", 0.4, 0.0),
+        ],
+        ev,
+    )
+    for unmeasured in (missing, invalid):
+        assert unmeasured.vanna is None and unmeasured.rationale["applicable"] is False
+        assert unmeasured.delta_after == unmeasured.delta_before
+    assert measured_zero.vanna == 0.0 and measured_zero.rationale["applicable"] is True
 
 
 def test_float_ohlc_realized_vols_variance_decomposition_and_simpson() -> None:
@@ -659,7 +674,106 @@ def test_float_ohlc_realized_vols_variance_decomposition_and_simpson() -> None:
     assert decomp.jump_status is JumpScanStatus.OK
     assert decomp.jump_days == 1
     assert decomp.total_variance is not None and c2c is not None
-    assert math.sqrt(decomp.total_variance) == pytest.approx(c2c, rel=1e-12)
-    assert simpson_integrate(lambda x: x * x, 0.0, 1.0, nodes=21) == pytest.approx(
-        1.0 / 3.0, abs=1e-12
+    assert math.isclose(math.sqrt(decomp.total_variance), c2c, rel_tol=1e-12)
+    integral = simpson_integrate(lambda x: x * x, 0.0, 1.0, nodes=21)
+    assert integral is not None and abs(integral - 1.0 / 3.0) <= 1e-12
+
+
+def test_crr_boundary_and_relative_bumps_share_the_discrete_lattice() -> None:
+    t = 0.5
+    price, boundary = crr_price_and_boundary(
+        option_type="P",
+        spot=80.0,
+        strike=100.0,
+        time_to_expiry_years=t,
+        risk_free_rate=0.05,
+        dividend_yield=0.0,
+        implied_volatility=0.25,
+        steps=120,
+        capture_boundary=True,
     )
+    reference = price_american_crr(
+        AmericanPricingInputs(
+            spot=Decimal("80"),
+            strike=Decimal("100"),
+            time_to_expiry_years=Decimal("0.50"),
+            volatility=Decimal("0.25"),
+            risk_free_rate=Decimal("0.05"),
+            right=OptionRight.PUT,
+            steps=120,
+        )
+    )
+    assert abs(float(reference.american_price) - price) <= 5e-7
+    assert len(boundary) == 120
+    assert boundary[0][0] == t and math.isclose(boundary[-1][0], t / 120)
+    assert any(exercise is not None for _, exercise in boundary)
+    delta, gamma, theta, vega, rho, charm, vanna = crr_relative_bump_greeks(
+        option_type="P",
+        spot=80.0,
+        strike=100.0,
+        time_to_expiry_years=t,
+        risk_free_rate=0.05,
+        dividend_yield=0.0,
+        implied_volatility=0.25,
+        steps=120,
+        base_value=price,
+    )
+    assert delta is not None and delta < 0
+    assert gamma is not None and gamma >= -1e-10
+    assert rho is not None and rho <= 0
+    assert theta is not None and charm is not None and vanna is not None
+    values = [
+        crr_price_and_boundary(
+            option_type="P",
+            spot=80.0,
+            strike=100.0,
+            time_to_expiry_years=t,
+            risk_free_rate=0.05,
+            dividend_yield=0.0,
+            implied_volatility=vol,
+            steps=120,
+            capture_boundary=False,
+        )[0]
+        for vol in (0.2525, 0.2475)
+    ]
+    assert vega is not None and math.isclose(vega, (values[0] - values[1]) / 2, abs_tol=1e-12)
+
+
+def test_crr_intraday_bumps_withhold_time_derivatives() -> None:
+    t = 0.25 / 365
+    price, boundary = crr_price_and_boundary(
+        option_type="C",
+        spot=100.0,
+        strike=100.0,
+        time_to_expiry_years=t,
+        risk_free_rate=0.04,
+        dividend_yield=0.02,
+        implied_volatility=0.20,
+        steps=20,
+        capture_boundary=False,
+    )
+    greeks = crr_relative_bump_greeks(
+        option_type="C",
+        spot=100.0,
+        strike=100.0,
+        time_to_expiry_years=t,
+        risk_free_rate=0.04,
+        dividend_yield=0.02,
+        implied_volatility=0.20,
+        steps=20,
+        base_value=price,
+    )
+    assert price > 0.0 and boundary == []
+    assert greeks[2] is None and greeks[5] is None
+    with pytest.raises(ValueError):
+        crr_price_and_boundary(
+            option_type="P",
+            spot=100.0,
+            strike=100.0,
+            time_to_expiry_years=t,
+            risk_free_rate=0.04,
+            dividend_yield=math.nan,
+            implied_volatility=0.20,
+            steps=20,
+            capture_boundary=True,
+        )

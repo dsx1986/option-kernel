@@ -8,6 +8,15 @@ from enum import StrEnum
 from pydantic import BaseModel, ConfigDict
 
 
+class GateStage(StrEnum):
+    """Decision responsibility, independent of whether the verdict can block."""
+
+    DATA_READY = "DataReady"
+    STRATEGY_SELECT = "StrategySelect"
+    ACCOUNT_RISK = "AccountRiskGate"
+    EXECUTION_SAFETY = "ExecutionSafetyGate"
+
+
 class GateClass(StrEnum):
     """Seven-class governance taxonomy for checks on trading decisions and orders.
 
@@ -26,6 +35,27 @@ class GateClass(StrEnum):
     E = "E_STRATEGY_JUDGMENT"
     F = "F_STATISTICAL_PROMOTION"
     G = "G_AUDIT_METADATA"
+
+    @property
+    def stage(self) -> GateStage | None:
+        """Audit metadata is cross-cutting and never creates an additional stage."""
+        return _STAGES[self]
+
+    def may_synchronously_block(self, *, broker_enforced: bool) -> bool:
+        if self in {GateClass.A, GateClass.B}:
+            return True
+        return self == GateClass.C and not broker_enforced
+
+
+_STAGES: dict[GateClass, GateStage | None] = {
+    GateClass.A: GateStage.ACCOUNT_RISK,
+    GateClass.B: GateStage.EXECUTION_SAFETY,
+    GateClass.C: GateStage.EXECUTION_SAFETY,
+    GateClass.D: GateStage.DATA_READY,
+    GateClass.E: GateStage.STRATEGY_SELECT,
+    GateClass.F: GateStage.STRATEGY_SELECT,
+    GateClass.G: None,
+}
 
 
 class GateOutcome(StrEnum):
@@ -47,9 +77,7 @@ class GateVerdict(BaseModel):
 
     @property
     def may_synchronously_block(self) -> bool:
-        if self.gate_class in {GateClass.A, GateClass.B}:
-            return True
-        return self.gate_class == GateClass.C and not self.broker_enforced
+        return self.gate_class.may_synchronously_block(broker_enforced=self.broker_enforced)
 
 
 class GateEvaluationSummary(BaseModel):
