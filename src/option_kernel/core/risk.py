@@ -7,6 +7,7 @@ from decimal import Decimal
 from pydantic import BaseModel, ConfigDict, Field
 
 from option_kernel.core.gates import GateClass, GateOutcome, GateVerdict
+from option_kernel.core.stress import StressEvaluationReport
 from option_kernel.core.types import AccountSnapshot, OrderIntent
 
 
@@ -18,6 +19,7 @@ class AccountRiskConfig(BaseModel):
         default=Decimal("0.04"), gt=Decimal("0"), le=Decimal("1")
     )
     max_abs_portfolio_delta: Decimal = Field(default=Decimal("500"), gt=Decimal("0"))
+    max_stress_loss_pct: Decimal | None = Field(default=None, gt=Decimal("0"), le=Decimal("1"))
     kill_switch_active: bool = False
     reduce_only_mode: bool = False
     block_entry_on_unknown_greeks: bool = True
@@ -72,7 +74,13 @@ class AccountRiskGate:
     def __init__(self, config: AccountRiskConfig) -> None:
         self._config = config
 
-    def evaluate(self, intent: OrderIntent, account: AccountSnapshot) -> tuple[GateVerdict, ...]:
+    def evaluate(
+        self,
+        intent: OrderIntent,
+        account: AccountSnapshot,
+        *,
+        stress_report: StressEvaluationReport | None = None,
+    ) -> tuple[GateVerdict, ...]:
         if intent.purpose.is_risk_reducing:
             is_valid_reduction, detail = _verifies_as_position_reduction(intent, account)
             if not is_valid_reduction:
@@ -194,6 +202,42 @@ class AccountRiskGate:
                         ),
                     )
                 )
+
+        # Optional joint scenario stress cap (Class A fail-closed on breach or unknown stress).
+        if self._config.max_stress_loss_pct is not None:
+            max_stress_loss = account.net_liquidation * self._config.max_stress_loss_pct
+            if stress_report is None or not stress_report.worst_case_loss.is_known:
+                reason_detail = (
+                    "stress_report_not_provided"
+                    if stress_report is None
+                    else stress_report.worst_case_loss.unknown_reason
+                )
+                verdicts.append(
+                    GateVerdict(
+                        gate_name="account_stress_report_known",
+                        gate_class=GateClass.A,
+                        outcome=GateOutcome.BLOCK,
+                        reason=(
+                            "Cannot prove entry within joint stress budget because worst-case "
+                            f"stress loss is unknown ({reason_detail})."
+                        ),
+                    )
+                )
+            else:
+                assert stress_report.worst_case_loss.value is not None
+                if stress_report.worst_case_loss.value > max_stress_loss:
+                    verdicts.append(
+                        GateVerdict(
+                            gate_name="account_stress_loss_cap",
+                            gate_class=GateClass.A,
+                            outcome=GateOutcome.BLOCK,
+                            reason=(
+                                f"Joint scenario '{stress_report.worst_case_scenario}' stress loss "
+                                f"{stress_report.worst_case_loss.value} exceeds cap "
+                                f"{max_stress_loss}."
+                            ),
+                        )
+                    )
 
         if not verdicts:
             verdicts.append(

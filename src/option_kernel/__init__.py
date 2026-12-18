@@ -10,7 +10,16 @@ from option_kernel.core.lifecycle import (
     ThesisLineage,
     TradeHorizon,
 )
+from option_kernel.core.pricing import PricingInputs, PricingResult, black_scholes_price
 from option_kernel.core.risk import AccountRiskConfig, AccountRiskGate
+from option_kernel.core.stress import (
+    STANDARD_STRESS_SCENARIOS,
+    ScenarioOutcome,
+    ScenarioShock,
+    ScenarioStressEngine,
+    StressEvaluationReport,
+    UnderlyingMarketState,
+)
 from option_kernel.core.types import (
     AccountSnapshot,
     Greeks,
@@ -29,6 +38,7 @@ from option_kernel.core.types import (
 from option_kernel.runtime.pipeline import DecisionPipeline, PipelineResult
 
 __all__ = [
+    "STANDARD_STRESS_SCENARIOS",
     "AccountRiskConfig",
     "AccountRiskGate",
     "AccountSnapshot",
@@ -54,10 +64,18 @@ __all__ = [
     "Position",
     "PositionGroup",
     "PositionGroupStatus",
+    "PricingInputs",
+    "PricingResult",
     "Quote",
+    "ScenarioOutcome",
+    "ScenarioShock",
+    "ScenarioStressEngine",
+    "StressEvaluationReport",
     "ThesisLineage",
     "TradeHorizon",
     "TriState",
+    "UnderlyingMarketState",
+    "black_scholes_price",
 ]
 
 __version__ = "0.1.0"
