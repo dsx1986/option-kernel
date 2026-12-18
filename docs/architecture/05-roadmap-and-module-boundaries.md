@@ -79,12 +79,12 @@ To keep `option-kernel` permanently maintainable:
 - Post-assignment buying-power cascade simulator (`core/cascade.py`) tracking post-assignment BP ratio and naked paired-long-leg risk.
 - `DailyLossLatch` (`REDUCE_ONLY` drawdown latch) and order-invariant `CapitalAllocator` with correlation penalty and exit-headroom reservation (`core/allocator.py`).
 
-### v0.7 — Execution Microstructure & Implementation Shortfall (Current)
+### v0.7 — Execution Microstructure & Implementation Shortfall (Released)
 - Spread-state classifier with hysteresis & explicit `NO_PRIOR_BASELINE` semantics, multi-contract liquidity envelope, backward deadline limit-pricing ladder, and CFA Implementation Shortfall / fill markout attribution (`core/microstructure.py`).
 
-### v0.8 — Full Position Lifecycle & Forced-Exit Arbiter (Next)
-- Whole-structure natural-price valuation vs. broken-leg fallback, triple-barrier / DTE-bucket policy with immutable `opened_at` clock, honest roll accounting, and single-executor `ExitArbiter` (`core/lifecycle_policy.py`).
+### v0.8 — Full Position Lifecycle & Forced-Exit Arbiter (Current)
+- Whole-structure natural-price valuation vs. broken-leg fallback, triple-barrier policy with explicit `BarrierBasis` and immutable `opened_at` clock, session invalidation cooldown, honest roll accounting, and single-executor `ExitArbiter` (`core/lifecycle_policy.py`).
 
-### v1.0 — Production Optional Adapters, CLI & PyPI Release
+### v1.0 — Production Optional Adapters, CLI & PyPI Release (Next)
 - Optional extras (`option-kernel[alpaca]`, `[ibkr]`, `[openai]`) implementing `BrokerAdapter` and `StructuredOutputClient`.
 - CLI (`option-kernel replay`, `stress`, `audit`) and automated PyPI Trusted Publishing.
