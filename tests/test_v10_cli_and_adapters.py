@@ -34,6 +34,7 @@ from option_kernel import (
     ReconciliationEngine,
     TradeHorizon,
     TriState,
+    __version__,
     format_occ_option_symbol,
     parse_occ_option_symbol,
 )
@@ -364,7 +365,7 @@ def test_cli_version_stress_replay_and_audit_demos(
     tmp_path: Path,
 ) -> None:
     assert cli_main(["version"]) == 0
-    assert "option-kernel 1.0.0" in capsys.readouterr().out
+    assert f"option-kernel {__version__}" in capsys.readouterr().out
 
     assert cli_main(["stress", "--demo"]) == 0
     stress_out = json.loads(capsys.readouterr().out)

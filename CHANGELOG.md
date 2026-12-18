@@ -2,6 +2,16 @@
 
 All notable changes to `option-kernel` are documented in this file.
 
+## [1.1.0] - 2026-12-18
+
+### Added
+- **`option_kernel.core.greeks`**:
+  - `RawSecondaryGreeks` and `compute_raw_secondary_greeks` exposing IEEE-754 full-precision `d1`, `d2`, and all nine Merton second/third-order Greeks (`compute_secondary_greeks` now delegates cleanly to it).
+  - Scalar dollar-Greeks helpers (`scalar_cash_delta_dollars`, `scalar_gamma_dollars`, `scalar_gamma_dollars_1pct`, `scalar_theta_dollars`, `scalar_vega_dollars`) unifying `per_unit_vol` and `per_1pct_vol` conversions.
+- **`option_kernel.core.volatility`**:
+  - Lee-Mykland (2008) jump-detection primitives (`LEE_MYKLAND_MU_ONE`, `MIN_BIPOWER_OBSERVATIONS`, `LeeMyklandDiagnostic`, `price_log_returns`, `bipower_scale`, `lee_mykland_critical_value`, `classify_lee_mykland_return`).
+  - Direct-projection OLS Corsi HAR-RV forecaster & normal-equation provenance verifier (`HarRvStatus`, `HarRvCoefficients`, `HarRvDirectForecast`, `HarRvProvenanceStatus`, `HarRvProvenanceCheck`, `daily_realized_variance_from_closes`, `min_har_training_rows`, `required_har_observations`, `fit_har_rv_ols`, `forecast_har_rv_direct`, `verify_har_rv_forward_projection`).
+
 ## [1.0.0] - 2026-12-18
 
 ### Added

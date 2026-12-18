@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import random
 from datetime import date, timedelta
 from decimal import Decimal
 
@@ -13,6 +14,8 @@ from option_kernel import (
     AmericanPricingInputs,
     DiscreteDividend,
     Greeks,
+    HarRvProvenanceStatus,
+    HarRvStatus,
     IvSolution,
     IvSolveStatus,
     Measured,
@@ -24,12 +27,25 @@ from option_kernel import (
     StrikeCallQuote,
     aggregate_portfolio_dollar_greeks,
     black_scholes_price,
+    classify_lee_mykland_return,
+    compute_raw_secondary_greeks,
     compute_secondary_greeks,
     compute_variance_risk_premium,
+    daily_realized_variance_from_closes,
     extract_implied_distribution,
+    forecast_har_rv_direct,
     har_rv_forecast,
+    lee_mykland_critical_value,
     price_american_crr,
+    price_log_returns,
+    required_har_observations,
+    scalar_cash_delta_dollars,
+    scalar_gamma_dollars,
+    scalar_gamma_dollars_1pct,
+    scalar_theta_dollars,
+    scalar_vega_dollars,
     solve_implied_volatility,
+    verify_har_rv_forward_projection,
     yang_zhang_volatility,
 )
 
@@ -334,3 +350,147 @@ def test_breeden_litzenberger_butterfly_arbitrage_and_yang_zhang_har_vrp() -> No
         ).is_known
         is False
     )
+
+
+def test_raw_secondary_greeks_and_scalar_dollar_conventions() -> None:
+    raw = compute_raw_secondary_greeks(
+        is_call=True,
+        spot=105.0,
+        strike=100.0,
+        time_to_expiry_years=0.25,
+        volatility=0.28,
+        risk_free_rate=0.04,
+        dividend_yield=0.015,
+    )
+    raw_put = compute_raw_secondary_greeks(
+        is_call=False,
+        spot=105.0,
+        strike=100.0,
+        time_to_expiry_years=0.25,
+        volatility=0.28,
+        risk_free_rate=0.04,
+        dividend_yield=0.015,
+    )
+    assert raw.is_known and raw.value is not None
+    assert raw_put.is_known and raw_put.value is not None
+    assert math.isclose(raw.value.vera, raw_put.value.vera, rel_tol=1e-12)
+    assert raw.value.veta < 0.0
+    assert raw.value.color > 0.0
+
+    # Quantized compute_secondary_greeks matches compute_raw_secondary_greeks.
+    quant = compute_secondary_greeks(
+        PricingInputs(
+            spot=Decimal("105"),
+            strike=Decimal("100"),
+            time_to_expiry_years=Decimal("0.25"),
+            volatility=Decimal("0.28"),
+            risk_free_rate=Decimal("0.04"),
+            dividend_yield=Decimal("0.015"),
+            right=OptionRight.CALL,
+        )
+    )
+    assert quant.is_known and quant.value is not None
+    assert abs(float(quant.value.vanna) - raw.value.vanna) < 1e-5
+
+    # Invalid inputs refuse safely.
+    assert (
+        compute_raw_secondary_greeks(
+            is_call=True,
+            spot=-1.0,
+            strike=100.0,
+            time_to_expiry_years=0.25,
+            volatility=0.25,
+            risk_free_rate=0.04,
+        ).unknown_reason
+        == "spot_not_positive_finite"
+    )
+
+    # Scalar dollar Greeks honor both per_unit_vol and per_1pct_vol conventions.
+    assert scalar_cash_delta_dollars(0.5, 600.0, 200.0) == pytest.approx(60000.0)
+    assert scalar_gamma_dollars(0.01, 600.0, 200.0) == pytest.approx(720000.0)
+    assert scalar_gamma_dollars_1pct(0.01, 600.0, 200.0) == pytest.approx(36.0)
+    assert scalar_theta_dollars(-0.1, 200.0) == pytest.approx(-20.0)
+    assert scalar_vega_dollars(25.0, 200.0, vega_unit="per_unit_vol") == pytest.approx(50.0)
+    assert scalar_vega_dollars(0.25, 200.0, vega_unit="per_1pct_vol") == pytest.approx(50.0)
+
+
+def test_lee_mykland_non_bridged_returns_and_jump_self_exclusion() -> None:
+    returns = price_log_returns((1.0, 2.0, None, 4.0, 8.0))
+    assert returns == (None, math.log(2.0), None, None, math.log(2.0))
+    assert price_log_returns((1.0, 0.0, 2.0)) == (None, None, None)
+
+    crit = lee_mykland_critical_value(50, 0.05)
+    assert crit is not None and crit > 2.0
+    small = classify_lee_mykland_return(
+        (0.01, -0.02, 0.01, 0.01),
+        index=3,
+        local_volatility_window=4,
+        critical_value=3.0,
+    )
+    large = classify_lee_mykland_return(
+        (0.01, -0.02, 0.01, 0.50),
+        index=3,
+        local_volatility_window=4,
+        critical_value=3.0,
+    )
+    assert small.sigma == large.sigma
+    assert small.is_jump is False
+    assert large.is_jump is True
+
+
+def test_har_rv_direct_ols_projection_guards_and_provenance() -> None:
+    rng = random.Random(42)
+    horizon = 30
+    n_obs = required_har_observations(horizon) + 80
+    long_run = (0.20**2) / 252.0
+    state = long_run
+    series: list[float] = []
+    for _ in range(n_obs):
+        state = 0.88 * state + 0.12 * long_run
+        val = state * math.exp(rng.gauss(0.0, 0.35))
+        series.append(val)
+        state = 0.85 * state + 0.15 * val
+
+    res = forecast_har_rv_direct(series, horizon_days=horizon)
+    assert res.status is HarRvStatus.OK
+    assert res.annualized_vol is not None and 0.14 < res.annualized_vol < 0.32
+    assert res.coefficients is not None
+
+    # Exact scale equivariance under annualization_factor=1 vs 252.
+    unscaled = forecast_har_rv_direct(series, horizon_days=horizon, annualization_factor=1)
+    assert unscaled.status is HarRvStatus.OK
+    assert unscaled.forecast_annualized_variance is not None
+    assert res.forecast_annualized_variance == pytest.approx(
+        unscaled.forecast_annualized_variance * 252.0, rel=1e-6
+    )
+
+    # Constant series -> DEGENERATE_DESIGN, negative input -> NEGATIVE_VARIANCE_INPUT,
+    # non-stationary persistence -> NON_STATIONARY with None numeric forecast.
+    assert (
+        forecast_har_rv_direct([0.0002] * n_obs, horizon_days=horizon).status
+        is HarRvStatus.DEGENERATE_DESIGN
+    )
+    assert (
+        forecast_har_rv_direct([-1e-4] * 100, horizon_days=horizon).status
+        is HarRvStatus.NEGATIVE_VARIANCE_INPUT
+    )
+    assert (
+        forecast_har_rv_direct(
+            series,
+            horizon_days=horizon,
+            max_persistence=res.coefficients.persistence,
+        ).status
+        is HarRvStatus.NON_STATIONARY
+    )
+    assert daily_realized_variance_from_closes([100.0, None, 101.0]) is None
+
+    # Independent normal-equation orthogonality provenance passes on true forward projection.
+    assert res.annualized_vol is not None
+    prov = verify_har_rv_forward_projection(
+        series,
+        forecast=res,
+        published_annualized_vol=res.annualized_vol,
+        horizon_days=horizon,
+    )
+    assert prov.status is HarRvProvenanceStatus.OK
+    assert prov.max_orthogonality_cosine is not None and prov.max_orthogonality_cosine < 1e-8

@@ -23,6 +23,7 @@
    - **Subtract before adding:** delete or replace broken logic instead of stacking overlay/bypass layers.
    - **Single source of truth (Extract → Backfeed → Reuse):** generic options math, risk gates, structures, cascade, allocation, and reconciliation live *once* here and are consumed downstream via package/submodule — never forked in parallel. Backfeed sanitized generic fixes and invariant tests only; **never** commit private credentials, account IDs, proprietary alpha parameters, or internal private RCAs into this public repo.
    - **Single tool config:** `pyproject.toml` owns lint, strict pyright, and pytest config — no duplicate file whitelists or AST fingerprint locks.
+   - **Docs stay current in the same change:** update affected `docs/architecture/*.md`, `README.md`, and `CHANGELOG.md` whenever public primitives or behavior change.
    - **Zero mandatory infra:** `option_kernel.core` depends only on `pydantic`. Local tests and paper sandboxes run with `uv run pytest` and zero Docker containers.
    - **Strict typing everywhere:** zero `Any`, `dict[str, Any]`, or untyped payload dicts at module boundaries.
 
