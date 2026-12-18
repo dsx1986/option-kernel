@@ -77,6 +77,15 @@ uv sync --extra dev
 # Run the runnable zero-Docker paper pipeline example
 uv run python examples/minimal_paper_flow.py
 
+# Or run the zero-config CLI
+uv run option-kernel version
+uv run option-kernel stress --demo
+uv run option-kernel replay --demo
+uv run option-kernel audit --demo
+
+# Install with optional production adapters:
+# uv add "option-kernel[openai,alpaca,ibkr]"
+
 # Run strict checks
 uv run ruff check src tests examples
 uv run pyright
@@ -188,8 +197,8 @@ Start with the v1 design documents in [`docs/architecture/`](docs/architecture/R
 - **v0.5 (Released):** Institutional pure-Python math layer — typed `IvSolution` solver with arbitrage-bound diagnostics, CRR American discrete-dividend pricer, all 9 higher-order Merton Greeks + portfolio Dollar-Greeks, Breeden-Litzenberger implied distribution, and Yang-Zhang / HAR-RV / VRP decomposition.
 - **v0.6 (Released):** Canonical multi-leg structure factory with synthetic friction & planned-horizon P&L valuation (`core/structures.py`), post-assignment buying-power cascade simulator (`core/cascade.py`), `DailyLossLatch`, and order-invariant `CapitalAllocator` with correlation penalty (`core/allocator.py`).
 - **v0.7 (Released):** Execution microstructure (`core/microstructure.py`) — hysteresis spread-state classifier with explicit `NO_PRIOR_BASELINE`, multi-leg liquidity envelope sizing, backward deadline limit-pricing ladder, and CFA implementation shortfall / markout attribution.
-- **v0.8 (Current):** Full position lifecycle & forced-exit arbiter (`core/lifecycle_policy.py`) — whole-structure conservative natural valuation vs. residual-leg fallback, triple-barrier/DTE-bucket policy with explicit `BarrierBasis`, immutable `opened_at` clock, session invalidation cooldown, honest roll accounting, and single-executor `ExitArbiter`.
-- **v1.0:** Optional production broker/LLM extras (`[alpaca]`, `[ibkr]`, `[openai]`), CLI (`replay` / `stress` / `audit`), and PyPI release.
+- **v0.8 (Released):** Full position lifecycle & forced-exit arbiter (`core/lifecycle_policy.py`) — whole-structure conservative natural valuation vs. residual-leg fallback, triple-barrier/DTE-bucket policy with explicit `BarrierBasis`, immutable `opened_at` clock, session invalidation cooldown, honest roll accounting, and single-executor `ExitArbiter`.
+- **v1.0 (Current):** Zero-config CLI (`option-kernel {version,stress,replay,audit}`), optional production adapters (`option_kernel[openai]`, `[alpaca]`, `[ibkr]`) with strict paper-only safety fences, OCC symbol utilities, PyPI OIDC Trusted Publishing workflow (`.github/workflows/publish.yml`), and `CHANGELOG.md`.
 
 ---
 
