@@ -172,7 +172,10 @@ Start with the v1 design documents in [`docs/architecture/`](docs/architecture/R
 3. [02 — Gate Taxonomy (A–G) & 4-Stage Pipeline](docs/architecture/02-gate-taxonomy-and-pipeline.md): Separating hard safety gates from data degradation, strategy, and audit.
 4. [03 — Lifecycle, Multi-Leg Truth & Reconciliation](docs/architecture/03-lifecycle-and-reconciliation.md): Thesis lineage, intact spread vs. broken-leg detection, late fills, and executor leases.
 5. [04 — Deterministic Kernel × LLM Boundary](docs/architecture/04-deterministic-kernel-and-llm-boundary.md): Strict schema contracts and deterministic provenance without regex guards.
-6. [05 — Roadmap & Module Boundaries](docs/architecture/05-roadmap-and-module-boundaries.md): Packaging boundaries and v0.1 → v0.4 milestones.
+6. [05 — Roadmap & Module Boundaries](docs/architecture/05-roadmap-and-module-boundaries.md): Packaging boundaries and v0.1 → v1.0 milestones.
+7. [06 — Institutional Options Math & Volatility](docs/architecture/06-institutional-options-math.md): Typed IV solver, CRR American discrete-dividend pricer, 9 higher-order Greeks, Dollar-Greeks, Breeden-Litzenberger & HAR-RV/VRP.
+8. [07 — Structures, Assignment Cascade & Capital Allocation](docs/architecture/07-structures-and-capital-allocation.md): Canonical multi-leg factory, horizon P&L valuation, BP cascade, loss latch & order-invariant CCA.
+9. [08 — Microstructure & Position Lifecycle](docs/architecture/08-microstructure-and-position-lifecycle.md): Spread-state classification, backward deadline ladders, implementation shortfall, triple-barrier lifecycle & forced-exit arbiter.
 
 ---
 
@@ -181,7 +184,11 @@ Start with the v1 design documents in [`docs/architecture/`](docs/architecture/R
 - **v0.1 (Released):** Core domain types, three-valued `Measured[T]`, Gate Taxonomy A–G runtime engine, AccountRiskGate with reduce-only immunity, ExecutionSafetyGate, PositionGroup intact/broken-leg classifier, strict-schema Agent contracts, 4-stage pipeline, and runnable paper example.
 - **v0.2 (Released):** Pure-Python Black-Scholes-Merton pricing (`core/pricing.py`), multi-underlying correlated `ScenarioStressEngine` (`core/stress.py`) integrated into `AccountRiskGate`, dividend & early-assignment coverage monitor (`core/assignment.py` distinguishing `CHECKED_CLEAR` / `UNCHECKED` / `RISK_DETECTED`), and deterministic `ReplayHarness` (`runtime/replay.py`).
 - **v0.3 (Released):** Late-fill & cancel-race `ReconciliationEngine` (`core/reconciliation.py`), narrow `BrokerAdapter` protocol, zero-Docker `InMemoryPaperBroker`, and `ExecutionController` (`runtime/broker.py`) integrating single-executor leases, idempotency, and broker position drift checks.
-- **v0.4 (Current):** Asynchronous Class E/F `ShadowLedger` (`runtime/shadow_ledger.py`) comparing net-of-cost edge against no-trade and naive baselines, zero-dependency `OpenAIStructuredAdvisor` (`agent/openai_adapter.py`) with strict JSON Schema + deterministic provenance + fail-safe `NO_TRADE` degradation, and CI wheel/sdist build verification.
+- **v0.4 (Released):** Asynchronous Class E/F `ShadowLedger` (`runtime/shadow_ledger.py`) comparing net-of-cost edge against no-trade and naive baselines, zero-dependency `OpenAIStructuredAdvisor` (`agent/openai_adapter.py`) with strict JSON Schema + deterministic provenance + fail-safe `NO_TRADE` degradation, and CI wheel/sdist build verification.
+- **v0.5 (Next):** Institutional pure-Python math layer — typed `IvSolution` solver with arbitrage-bound diagnostics, CRR American discrete-dividend pricer, all 9 higher-order Merton Greeks + portfolio Dollar-Greeks, Breeden-Litzenberger implied distribution, and Yang-Zhang / HAR-RV / VRP decomposition.
+- **v0.6:** Canonical multi-leg structure factory with synthetic friction & planned-horizon P&L valuation, post-assignment buying-power cascade simulator, `DailyLossLatch`, and order-invariant `CapitalAllocator` with correlation penalty.
+- **v0.7–v0.8:** Execution microstructure (spread-state classifier, liquidity envelope, backward deadline scheduler, CFA implementation shortfall) and full position lifecycle (whole-structure natural valuation, triple-barrier/DTE-bucket policy, forced-exit priority arbiter).
+- **v1.0:** Optional production broker/LLM extras (`[alpaca]`, `[ibkr]`, `[openai]`), CLI (`replay` / `stress` / `audit`), and PyPI release.
 
 ---
 

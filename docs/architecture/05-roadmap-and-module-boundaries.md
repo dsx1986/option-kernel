@@ -64,6 +64,27 @@ To keep `option-kernel` permanently maintainable:
 - Late-fill, cancel-race, duplicate-fill, and missing-price `ReconciliationEngine` (`core/reconciliation.py`) with broker position drift detection.
 - Minimal `BrokerAdapter` protocol, zero-Docker `InMemoryPaperBroker`, and `ExecutionController` (`runtime/broker.py`) enforcing single-executor leases + idempotent submission.
 
-### v0.4 — Shadow Ledger & Structured Outputs Advisor (Current)
+### v0.4 — Shadow Ledger & Structured Outputs Advisor (Released)
 - Asynchronous Class E/F `ShadowLedger` (`runtime/shadow_ledger.py`) scoring net-of-cost strategy decisions against no-trade and naive directional baselines, emitting Class F promotion verdicts that never synchronously block single orders.
 - Model-agnostic `OpenAIStructuredAdvisor` (`agent/openai_adapter.py`) with strict JSON Schema generation, deterministic `DecisionProvenance`, and fail-safe `NO_TRADE` degradation on provider failures.
+
+### v0.5 — Institutional Options Math & Volatility Dynamics (Next)
+- Typed `IvSolution` solver (`core/iv_solver.py`) with no-arbitrage bound diagnostics (zero silent `None` collapse, zero unconverged sigma leakage).
+- Zero-dependency CRR American binomial pricer (`core/american.py`) supporting discrete cash dividends and early-exercise premium decomposition.
+- Full 9 higher-order Merton Greeks (`vanna`, `charm`, `volga`, `veta`, `vera`, `speed`, `color`, `zomma`, `ultima`) and portfolio **Dollar-Greeks** (`core/greeks.py`).
+- Breeden-Litzenberger risk-neutral implied distribution + butterfly arbitrage check, Yang-Zhang overnight-gap volatility, HAR-RV, and VRP decomposition (`core/volatility.py`).
+
+### v0.6 — Multi-Leg Structure Factory, Assignment Cascade & Capital Allocator
+- Canonical multi-leg structure builders & family invariants (`core/structures.py`) with synthetic combo friction and **planned-horizon valuation** matrices.
+- Post-assignment buying-power cascade simulator (`core/cascade.py`) tracking post-assignment BP ratio and naked paired-long-leg risk.
+- `DailyLossLatch` (`REDUCE_ONLY` drawdown latch) and order-invariant `CapitalAllocator` with correlation penalty and exit-headroom reservation (`core/allocator.py`).
+
+### v0.7 — Execution Microstructure & Implementation Shortfall
+- Spread-state classifier with explicit `NO_PRIOR_BASELINE` semantics, multi-contract liquidity envelope, backward deadline limit-pricing ladder, and CFA Implementation Shortfall / fill markout attribution (`core/microstructure.py`).
+
+### v0.8 — Full Position Lifecycle & Forced-Exit Arbiter
+- Whole-structure natural-price valuation vs. broken-leg fallback, triple-barrier / DTE-bucket policy with immutable `opened_at` clock, honest roll accounting, and single-executor `ExitArbiter` (`core/lifecycle_policy.py`).
+
+### v1.0 — Production Optional Adapters, CLI & PyPI Release
+- Optional extras (`option-kernel[alpaca]`, `[ibkr]`, `[openai]`) implementing `BrokerAdapter` and `StructuredOutputClient`.
+- CLI (`option-kernel replay`, `stress`, `audit`) and automated PyPI Trusted Publishing.
