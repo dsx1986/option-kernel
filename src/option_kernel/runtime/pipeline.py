@@ -17,6 +17,7 @@ from option_kernel.core.gates import (
     GateVerdict,
 )
 from option_kernel.core.risk import AccountRiskGate
+from option_kernel.core.stress import StressEvaluationReport
 from option_kernel.core.types import AccountSnapshot, OrderIntent, Quote, TriState
 
 
@@ -67,13 +68,18 @@ class DecisionPipeline:
         now: datetime,
         extra_verdicts: Sequence[GateVerdict] = (),
         provenance: DecisionProvenance | None = None,
+        stress_report: StressEvaluationReport | None = None,
     ) -> PipelineResult:
         # Stage 1: DataReady (Class D — degrades with `unknown`, never synchronously blocks).
         readiness = self._check_data_readiness(intent=intent, account=account, quotes=quotes)
 
         # Stage 2: StrategySelect / external verdicts (Class E/F/G or broker-unenforced C).
         # Stage 3: AccountRiskGate (Class A).
-        risk_verdicts = self._risk_gate.evaluate(intent=intent, account=account)
+        risk_verdicts = self._risk_gate.evaluate(
+            intent=intent,
+            account=account,
+            stress_report=stress_report,
+        )
 
         # Stage 4: ExecutionSafetyGate (Class B).
         exec_verdicts = self._execution_gate.evaluate(
