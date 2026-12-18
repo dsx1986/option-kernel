@@ -17,6 +17,12 @@ from option_kernel.agent.openai_adapter import (
     StructuredOutputClient,
     agent_decision_json_schema,
 )
+from option_kernel.core.american import (
+    AmericanPricingInputs,
+    AmericanPricingResult,
+    DiscreteDividend,
+    price_american_crr,
+)
 from option_kernel.core.assignment import (
     AssignmentMonitorConfig,
     AssignmentMonitorReport,
@@ -33,6 +39,19 @@ from option_kernel.core.gates import (
     GateEvaluationSummary,
     GateOutcome,
     GateVerdict,
+)
+from option_kernel.core.greeks import (
+    PortfolioDollarGreeks,
+    PositionDollarGreeks,
+    SecondaryGreeks,
+    aggregate_portfolio_dollar_greeks,
+    compute_position_dollar_greeks,
+    compute_secondary_greeks,
+)
+from option_kernel.core.iv_solver import (
+    IvSolution,
+    IvSolveStatus,
+    solve_implied_volatility,
 )
 from option_kernel.core.lifecycle import (
     ExecutorLease,
@@ -77,6 +96,18 @@ from option_kernel.core.types import (
     Quote,
     TriState,
 )
+from option_kernel.core.volatility import (
+    ImpliedDistributionPoint,
+    ImpliedDistributionResult,
+    OhlcBar,
+    StrikeCallQuote,
+    VarianceRiskPremium,
+    VolatilityDecomposition,
+    compute_variance_risk_premium,
+    extract_implied_distribution,
+    har_rv_forecast,
+    yang_zhang_volatility,
+)
 from option_kernel.runtime.broker import (
     BrokerAdapter,
     BrokerSubmissionReceipt,
@@ -111,6 +142,8 @@ __all__ = [
     "AdvisorResponse",
     "AgentContextPacket",
     "AgentDecisionPacket",
+    "AmericanPricingInputs",
+    "AmericanPricingResult",
     "AssignmentMonitorConfig",
     "AssignmentMonitorReport",
     "AssignmentRiskReason",
@@ -124,6 +157,7 @@ __all__ = [
     "DecisionAction",
     "DecisionPipeline",
     "DecisionProvenance",
+    "DiscreteDividend",
     "DividendCalendarEntry",
     "EarlyAssignmentMonitor",
     "ExecutionController",
@@ -139,11 +173,16 @@ __all__ = [
     "GateOutcome",
     "GateVerdict",
     "Greeks",
+    "ImpliedDistributionPoint",
+    "ImpliedDistributionResult",
     "InFlightOrder",
     "InMemoryPaperBroker",
     "IntentPurpose",
+    "IvSolution",
+    "IvSolveStatus",
     "LegSide",
     "Measured",
+    "OhlcBar",
     "OpenAIResponsesPayload",
     "OpenAIResponsesTextFormat",
     "OpenAIStructuredAdvisor",
@@ -153,8 +192,10 @@ __all__ = [
     "OrderIntent",
     "OrderState",
     "PipelineResult",
+    "PortfolioDollarGreeks",
     "Position",
     "PositionAssignmentAssessment",
+    "PositionDollarGreeks",
     "PositionDrift",
     "PositionDriftKind",
     "PositionGroup",
@@ -172,20 +213,33 @@ __all__ = [
     "ScenarioOutcome",
     "ScenarioShock",
     "ScenarioStressEngine",
+    "SecondaryGreeks",
     "ShadowDecisionRecord",
     "ShadowLedger",
     "ShadowLedgerConfig",
     "ShadowOutcomeRecord",
     "StrategyEdgeSummary",
     "StressEvaluationReport",
+    "StrikeCallQuote",
     "StructuredOutputClient",
     "ThesisLineage",
     "TrackedOrder",
     "TradeHorizon",
     "TriState",
     "UnderlyingMarketState",
+    "VarianceRiskPremium",
+    "VolatilityDecomposition",
     "agent_decision_json_schema",
+    "aggregate_portfolio_dollar_greeks",
     "black_scholes_price",
+    "compute_position_dollar_greeks",
+    "compute_secondary_greeks",
+    "compute_variance_risk_premium",
+    "extract_implied_distribution",
+    "har_rv_forecast",
+    "price_american_crr",
+    "solve_implied_volatility",
+    "yang_zhang_volatility",
 ]
 
-__version__ = "0.4.0"
+__version__ = "0.5.0"
