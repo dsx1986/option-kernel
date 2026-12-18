@@ -19,9 +19,10 @@
 3. **Deterministic Kernel vs. LLM Boundary:**
    - Deterministic Python owns all math, Greeks aggregation, risk limits, sizing, lifecycle transitions, and broker payloads.
    - LLM agents receive compact typed packets and emit strict Pydantic enums/schemas only. Never parse free-text prose with regex guards or attach synchronous order kills to citation formatting.
-4. **Anti-Bloat Engineering Rules:**
+4. **Anti-Bloat & Single-Source Upstream Rules:**
    - **Subtract before adding:** delete or replace broken logic instead of stacking overlay/bypass layers.
-   - **Single source of truth:** `pyproject.toml` owns lint, strict pyright, and pytest config — no duplicate file whitelists or AST fingerprint locks.
+   - **Single source of truth (Extract → Backfeed → Reuse):** generic options math, risk gates, structures, cascade, allocation, and reconciliation live *once* here and are consumed downstream via package/submodule — never forked in parallel. Backfeed sanitized generic fixes and invariant tests only; **never** commit private credentials, account IDs, proprietary alpha parameters, or internal private RCAs into this public repo.
+   - **Single tool config:** `pyproject.toml` owns lint, strict pyright, and pytest config — no duplicate file whitelists or AST fingerprint locks.
    - **Zero mandatory infra:** `option_kernel.core` depends only on `pydantic`. Local tests and paper sandboxes run with `uv run pytest` and zero Docker containers.
    - **Strict typing everywhere:** zero `Any`, `dict[str, Any]`, or untyped payload dicts at module boundaries.
 
