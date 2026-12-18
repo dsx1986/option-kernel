@@ -46,7 +46,7 @@ To keep `option-kernel` permanently maintainable:
 
 ## 3. Milestone Roadmap
 
-### v0.1 — Deterministic Safety Kernel & Typed Contracts (Current)
+### v0.1 — Deterministic Safety Kernel & Typed Contracts (Released)
 - Core immutable domain types and `Measured[T]` three-valued truth semantics.
 - Formal Gate Taxonomy (A–G) runtime engine with structural non-blocking enforcement for D/E/F/G.
 - Account-wide `AccountRiskGate` (Class A) with in-flight exposure accounting and reduce-only exit immunity.
@@ -54,10 +54,11 @@ To keep `option-kernel` permanently maintainable:
 - `PositionGroup` intact vs. broken-leg classifier, `ThesisLineage`, and `ExecutorLeaseRegistry`.
 - Strict-schema `AgentContextPacket` / `AgentDecisionPacket` contracts and 4-stage `DecisionPipeline`.
 
-### v0.2 — Scenario Stress, Assignment Risk & Replay Harness
-- Multi-underlying correlated spot / IV / time shock stress matrix (Class A).
-- Dividend & expiration early-assignment monitor with explicit `checked_clear` vs. `unchecked` coverage semantics.
-- Deterministic historical snapshot replay harness for regression testing.
+### v0.2 — Scenario Stress, Assignment Risk & Replay Harness (Current)
+- Zero-dependency pure-Python Black-Scholes-Merton pricing & analytical Greeks (`core/pricing.py`).
+- Multi-underlying correlated spot / IV / time shock stress matrix (`core/stress.py`) integrated into `AccountRiskGate`.
+- Dividend & expiration early-assignment monitor (`core/assignment.py`) with explicit `CHECKED_CLEAR` vs. `UNCHECKED` vs. `RISK_DETECTED` coverage semantics.
+- Deterministic snapshot replay harness (`runtime/replay.py`) for regression testing.
 
 ### v0.3 — Broker Adapter Protocol & Reconciliation Engine
 - Minimal async `BrokerAdapter` protocol (`submit_intent`, `cancel_order`, `fetch_account_snapshot`, `fetch_fills`).
