@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/dsx1986/option-kernel/actions/workflows/ci.yml/badge.svg)](https://github.com/dsx1986/option-kernel/actions/workflows/ci.yml)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
-[![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-green.svg)](LICENSE)
+[![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL_3.0-blue.svg)](LICENSE)
 [![Typing: Pyright Strict](https://img.shields.io/badge/typing-pyright%20strict-brightgreen.svg)](pyproject.toml)
 
 ---
@@ -187,4 +187,8 @@ Start with the v1 design documents in [`docs/architecture/`](docs/architecture/R
 
 ## License
 
-Apache License 2.0 — see [LICENSE](LICENSE).
+`option-kernel` is licensed under the **GNU Affero General Public License v3.0 (AGPL-3.0)** — see [LICENSE](LICENSE).
+
+### Commercial Licensing
+
+If you want to embed `option-kernel` into a proprietary trading platform, closed-source SaaS, or commercial offering without complying with AGPL-3.0 copyleft obligations, a separate **commercial license** is available. Please contact the maintainer via GitHub (`@dsx1986`).

@@ -8,4 +8,4 @@ Instead, report it via GitHub Security Advisories on this repository (`Security`
 
 ## Trading Safety Disclaimer
 
-`option-kernel` is provided under the Apache-2.0 License "AS IS" without warranty of any kind. Options trading involves substantial risk of loss, including early assignment, pin risk, gap risk, and liquidity withdrawal. Always validate strategies and broker adapters thoroughly in paper/sandbox environments before considering any live capital deployment.
+`option-kernel` is provided under the GNU Affero General Public License v3.0 (AGPL-3.0) "AS IS" without warranty of any kind. Options trading involves substantial risk of loss, including early assignment, pin risk, gap risk, and liquidity withdrawal. Always validate strategies and broker adapters thoroughly in paper/sandbox environments before considering any live capital deployment.

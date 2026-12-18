@@ -23,6 +23,10 @@ uv run pyright
 uv run pytest
 ```
 
+## Licensing & Contributor Agreement
+
+`option-kernel` is dual-licensed under **AGPL-3.0** and an optional **commercial license**. By submitting a pull request to this repository, you confirm that you have the right to contribute the code and grant the project maintainer a perpetual, worldwide, non-exclusive, royalty-free copyright and patent license to distribute and re-license your contribution under both AGPL-3.0 and commercial licensing terms.
+
 ## Pull Request Checklist
 
 - [ ] Scope is focused and does not introduce unnecessary abstractions or runtime services.
