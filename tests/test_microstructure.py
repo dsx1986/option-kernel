@@ -5,6 +5,8 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
+import pytest
+
 from option_kernel import (
     ImplementationShortfallInput,
     LegTouchQuote,
@@ -19,6 +21,7 @@ from option_kernel import (
     evaluate_liquidity_envelope,
     schedule_backward_limit_ladder,
 )
+from option_kernel.core.microstructure import classify_spread_bps
 
 
 def _now() -> datetime:
@@ -160,3 +163,29 @@ def test_implementation_shortfall_separates_delay_exec_opportunity_and_markout()
     assert sf.total_shortfall_dollars.value == Decimal("46.50")
     # markout = (2.22 - 2.10) * 1 * 100 = +$12.00 favorable post-fill drift
     assert sf.post_fill_markout_pnl_dollars.value == Decimal("12.00")
+
+
+def test_unrounded_spread_release_and_enter_edges() -> None:
+    def classify(bps: float, previous: SpreadState) -> tuple[SpreadState, SpreadState]:
+        return classify_spread_bps(
+            spread_bps=bps,
+            previous_state=previous,
+            normal_enter_bps=10.0,
+            normal_exit_bps=8.0,
+            wide_enter_bps=30.0,
+            wide_exit_bps=20.0,
+            extreme_enter_bps=100.0,
+            extreme_exit_bps=70.0,
+        )
+
+    with pytest.raises(ValueError, match="finite"):
+        classify(float("nan"), SpreadState.NORMAL)
+    for boundary, old, raw in (
+        (8.0, SpreadState.NORMAL, SpreadState.TIGHT),
+        (20.0, SpreadState.WIDE, SpreadState.NORMAL),
+        (70.0, SpreadState.EXTREME, SpreadState.WIDE),
+    ):
+        assert classify(boundary, old) == (raw, old)
+        assert classify(boundary - 0.0001, old) == (raw, raw)
+    assert classify(100.0, SpreadState.TIGHT) == (SpreadState.EXTREME, SpreadState.EXTREME)
+    assert classify(25.0, SpreadState.STALE) == (SpreadState.NORMAL, SpreadState.NORMAL)

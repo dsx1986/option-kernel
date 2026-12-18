@@ -7,10 +7,12 @@ a paired protective long leg would be left unexercised/naked?
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from datetime import datetime
 from decimal import ROUND_HALF_UP, Decimal
 from enum import StrEnum
+from math import isfinite
+from typing import TypeVar
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -30,6 +32,73 @@ class CascadeSeverity(StrEnum):
 class AssignmentActionKind(StrEnum):
     SHORT_PUT_TAKES_SHARES = "SHORT_PUT_TAKES_SHARES"
     SHORT_CALL_DELIVERS_SHARES = "SHORT_CALL_DELIVERS_SHARES"
+
+
+_Amount = TypeVar("_Amount", float, Decimal)
+
+
+def assignment_delivery(
+    *,
+    right: OptionRight,
+    short_quantity: int,
+    multiplier: int,
+    strike: _Amount,
+    buying_power: _Amount,
+    held_shares: int,
+    short_stock_margin_rate: _Amount | None,
+) -> tuple[AssignmentActionKind, int, _Amount, _Amount]:
+    """Return action, signed shares, cash change and post-delivery buying power.
+
+    Explicitly passing None requests a cash-flow preview, never a margin estimate.
+    With a margin rate, a short call consumes margin only on uncovered shares.
+    Preserve the caller's numeric precision until the reporting boundary.
+    """
+    if not isfinite(buying_power) or not isfinite(strike):
+        raise ValueError("Buying power and strike must be finite.")
+    if short_quantity <= 0 or multiplier <= 0 or strike <= 0:
+        raise ValueError("Short quantity, multiplier and strike must be positive.")
+    shares = short_quantity * multiplier
+    cash = strike * shares
+    if right == OptionRight.PUT:
+        return AssignmentActionKind.SHORT_PUT_TAKES_SHARES, shares, -cash, buying_power - cash
+    if right != OptionRight.CALL:
+        raise ValueError("Unsupported option right.")
+    if short_stock_margin_rate is None:
+        bp_after = buying_power + cash
+    else:
+        if not 0 < short_stock_margin_rate <= 1:
+            raise ValueError("Short stock margin rate must be in (0, 1].")
+        uncovered = shares - min(max(0, held_shares), shares)
+        bp_after = buying_power - strike * uncovered * short_stock_margin_rate
+    return AssignmentActionKind.SHORT_CALL_DELIVERS_SHARES, -shares, cash, bp_after
+
+
+def classify_cascade_severity(
+    *,
+    bp_ratio: _Amount,
+    warn_ratio: _Amount,
+    critical_ratio: _Amount,
+    isolated_long: bool,
+) -> CascadeSeverity:
+    """A critical floor breach always outranks an isolated long warning."""
+    if not all(isfinite(x) for x in (bp_ratio, warn_ratio, critical_ratio)):
+        raise ValueError("Cannot classify non-finite buying power ratios.")
+    if bp_ratio < critical_ratio:
+        return CascadeSeverity.CRITICAL
+    if bp_ratio < warn_ratio or isolated_long:
+        return CascadeSeverity.WARN
+    return CascadeSeverity.OK
+
+
+def worst_cascade_severity(severities: Iterable[CascadeSeverity]) -> CascadeSeverity:
+    """Reduce per-leg results without changing their individual cash assumptions."""
+    worst = CascadeSeverity.OK
+    for severity in severities:
+        if severity == CascadeSeverity.CRITICAL:
+            return severity
+        if severity == CascadeSeverity.WARN:
+            worst = severity
+    return worst
 
 
 class CascadeConfig(BaseModel):
@@ -99,28 +168,15 @@ def evaluate_assignment_cascade(
         if dte < 0 or dte > cfg.max_dte:
             continue
 
-        short_qty = abs(pos.quantity)
-        shares = short_qty * c.multiplier
-        notional = Decimal(shares) * c.strike
-        held_shares = shares_map.get(c.underlying, 0)
-
-        if c.right == OptionRight.PUT:
-            action = AssignmentActionKind.SHORT_PUT_TAKES_SHARES
-            shares_delta = shares
-            cash_delta = -notional
-            bp_after = account.buying_power - notional
-        else:
-            action = AssignmentActionKind.SHORT_CALL_DELIVERS_SHARES
-            shares_delta = -shares
-            # Delivering shares already owned releases cash; uncovered short stock consumes margin.
-            covered_shares = min(max(0, held_shares), shares)
-            uncovered_short_shares = shares - covered_shares
-            cash_delta = notional
-            short_margin_need = (
-                Decimal(uncovered_short_shares) * c.strike * cfg.short_stock_margin_rate
-            )
-            bp_after = account.buying_power - short_margin_need
-
+        action, shares_delta, cash_delta, bp_after = assignment_delivery(
+            right=c.right,
+            short_quantity=abs(pos.quantity),
+            multiplier=c.multiplier,
+            strike=c.strike,
+            buying_power=account.buying_power,
+            held_shares=shares_map.get(c.underlying, 0),
+            short_stock_margin_rate=cfg.short_stock_margin_rate,
+        )
         bp_ratio = (bp_after / account.net_liquidation).quantize(_RATIO_Q, rounding=ROUND_HALF_UP)
 
         paired_key = (c.underlying, c.expiration, c.right)
@@ -132,12 +188,12 @@ def evaluate_assignment_cascade(
                 f"{', '.join(paired_longs)} unexercised/isolated."
             )
 
-        if bp_ratio < cfg.bp_critical_ratio:
-            severity = CascadeSeverity.CRITICAL
-        elif bp_ratio < cfg.bp_warn_ratio or paired_naked:
-            severity = CascadeSeverity.WARN
-        else:
-            severity = CascadeSeverity.OK
+        severity = classify_cascade_severity(
+            bp_ratio=bp_ratio,
+            warn_ratio=cfg.bp_warn_ratio,
+            critical_ratio=cfg.bp_critical_ratio,
+            isolated_long=paired_naked,
+        )
 
         impacts.append(
             ShortLegCascadeImpact(
@@ -197,12 +253,7 @@ def evaluate_assignment_cascade(
         )
 
     worst_ratio = min(imp.bp_after_ratio for imp in impacts)
-    if any(imp.severity == CascadeSeverity.CRITICAL for imp in impacts):
-        worst_sev = CascadeSeverity.CRITICAL
-    elif any(imp.severity == CascadeSeverity.WARN for imp in impacts):
-        worst_sev = CascadeSeverity.WARN
-    else:
-        worst_sev = CascadeSeverity.OK
+    worst_sev = worst_cascade_severity(imp.severity for imp in impacts)
 
     if not verdicts:
         verdicts.append(

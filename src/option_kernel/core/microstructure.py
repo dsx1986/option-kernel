@@ -8,6 +8,8 @@ from collections.abc import Sequence
 from datetime import datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from enum import StrEnum
+from math import isfinite
+from typing import TypeVar
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -73,14 +75,45 @@ class SpreadStateClassification(BaseModel):
     reason: str
 
 
-def _classify_raw_bps(spread_bps: Decimal, cfg: SpreadClassifierConfig) -> SpreadState:
-    if spread_bps >= cfg.extreme_enter_bps:
-        return SpreadState.EXTREME
-    if spread_bps >= cfg.wide_enter_bps:
-        return SpreadState.WIDE
-    if spread_bps >= cfg.normal_enter_bps:
-        return SpreadState.NORMAL
-    return SpreadState.TIGHT
+_Bps = TypeVar("_Bps", float, Decimal)
+
+
+def classify_spread_bps(
+    *,
+    spread_bps: _Bps,
+    previous_state: SpreadState | None,
+    normal_enter_bps: _Bps,
+    normal_exit_bps: _Bps,
+    wide_enter_bps: _Bps,
+    wide_exit_bps: _Bps,
+    extreme_enter_bps: _Bps,
+    extreme_exit_bps: _Bps,
+) -> tuple[SpreadState, SpreadState]:
+    """Return raw and effective tiers for a validated spread, without rounding.
+
+    A transition to a less severe tier must clear the previous exit threshold
+    strictly. Quote quality states carry no tier baseline.
+    """
+    if not isfinite(spread_bps) or spread_bps < 0:
+        raise ValueError("Spread must be finite and nonnegative.")
+    if spread_bps >= extreme_enter_bps:
+        raw = SpreadState.EXTREME
+    elif spread_bps >= wide_enter_bps:
+        raw = SpreadState.WIDE
+    elif spread_bps >= normal_enter_bps:
+        raw = SpreadState.NORMAL
+    else:
+        raw = SpreadState.TIGHT
+
+    if previous_state is None or _STATE_RANK[raw] >= _STATE_RANK[previous_state]:
+        return raw, raw
+    if (
+        (previous_state == SpreadState.EXTREME and spread_bps >= extreme_exit_bps)
+        or (previous_state == SpreadState.WIDE and spread_bps >= wide_exit_bps)
+        or (previous_state == SpreadState.NORMAL and spread_bps >= normal_exit_bps)
+    ):
+        return raw, previous_state
+    return raw, raw
 
 
 def classify_spread_state(
@@ -163,29 +196,17 @@ def classify_spread_state(
 
     mid = quote.mid
     spread_bps = ((quote.spread / mid) * _BPS_FACTOR).quantize(_PENNY, rounding=ROUND_HALF_UP)
-    raw = _classify_raw_bps(spread_bps, cfg)
-
-    effective = raw
-    hysteresis_applied = False
-    if previous_state is not None and previous_state in {
-        SpreadState.TIGHT,
-        SpreadState.NORMAL,
-        SpreadState.WIDE,
-        SpreadState.EXTREME,
-    }:
-        prev_rank = _STATE_RANK[previous_state]
-        raw_rank = _STATE_RANK[raw]
-        # Downgrade only if spread falls strictly below the lower exit threshold.
-        if raw_rank < prev_rank:
-            if previous_state == SpreadState.EXTREME and spread_bps >= cfg.extreme_exit_bps:
-                effective = SpreadState.EXTREME
-                hysteresis_applied = True
-            elif previous_state == SpreadState.WIDE and spread_bps >= cfg.wide_exit_bps:
-                effective = SpreadState.WIDE
-                hysteresis_applied = True
-            elif previous_state == SpreadState.NORMAL and spread_bps >= cfg.normal_exit_bps:
-                effective = SpreadState.NORMAL
-                hysteresis_applied = True
+    raw, effective = classify_spread_bps(
+        spread_bps=spread_bps,
+        previous_state=previous_state,
+        normal_enter_bps=cfg.normal_enter_bps,
+        normal_exit_bps=cfg.normal_exit_bps,
+        wide_enter_bps=cfg.wide_enter_bps,
+        wide_exit_bps=cfg.wide_exit_bps,
+        extreme_enter_bps=cfg.extreme_enter_bps,
+        extreme_exit_bps=cfg.extreme_exit_bps,
+    )
+    hysteresis_applied = effective != raw
 
     if previous_state is None:
         delta = LiquidityRegimeDelta.NO_PRIOR_BASELINE

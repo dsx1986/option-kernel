@@ -5,6 +5,8 @@ from __future__ import annotations
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
+import pytest
+
 from option_kernel.core.execution import ExecutionSafetyConfig, ExecutionSafetyGate
 from option_kernel.core.gates import GateEngine
 from option_kernel.core.lifecycle import ExecutorLeaseRegistry
@@ -14,6 +16,7 @@ from option_kernel.core.reconciliation import (
     OrderState,
     PositionDriftKind,
     ReconciliationEngine,
+    position_drift_kind,
 )
 from option_kernel.core.risk import AccountRiskConfig, AccountRiskGate
 from option_kernel.core.types import (
@@ -271,3 +274,44 @@ def test_execution_controller_with_in_memory_paper_broker_enforces_lease_and_rou
     )
     assert closed.submitted is True
     assert broker.fetch_account_snapshot(now=now).positions == ()
+
+
+def test_multi_lot_reconciliation_nets_signed_quantities_across_aliases() -> None:
+    owned = Position(
+        contract=_spy_call(), quantity=3, avg_cost=Decimal("2"), defined_max_loss=Decimal("600")
+    )
+    other = owned.model_copy(
+        update={
+            "contract": _spy_call().model_copy(update={"symbol": "O:SPY   270115C00600000"}),
+            "quantity": -2,
+        }
+    )
+    broker = owned.model_copy(update={"quantity": 1})
+    assert not ReconciliationEngine.reconcile_positions(
+        local_positions=(owned, other), broker_positions=(broker,)
+    )
+    (drift,) = ReconciliationEngine.reconcile_positions(
+        local_positions=(other, owned), broker_positions=(owned,)
+    )
+    assert (drift.kind, drift.local_qty, drift.broker_qty) == (
+        PositionDriftKind.QUANTITY_MISMATCH,
+        1,
+        3,
+    )
+
+
+def test_signed_drift_distinguishes_absence_unknown_and_rounding() -> None:
+    assert position_drift_kind(None, None) is None
+    assert position_drift_kind(None, -1) is PositionDriftKind.UNEXPECTED_AT_BROKER
+    assert position_drift_kind(-1, None) is PositionDriftKind.MISSING_AT_BROKER
+    assert position_drift_kind(0, -1) is PositionDriftKind.QUANTITY_MISMATCH
+    assert position_drift_kind(1, -1) is PositionDriftKind.QUANTITY_MISMATCH
+    assert position_drift_kind(1.0, 1.0 + 1e-10, tolerance=1e-9) is None
+    assert (
+        position_drift_kind(Decimal("1"), Decimal("1.0000000000000000001"))
+        is PositionDriftKind.QUANTITY_MISMATCH
+    )
+    with pytest.raises(ValueError):
+        position_drift_kind(1, float("nan"))
+    with pytest.raises(ValueError):
+        position_drift_kind(1, -1, tolerance=float("inf"))

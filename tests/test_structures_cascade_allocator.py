@@ -32,6 +32,12 @@ from option_kernel import (
     evaluate_loss_latch,
     loss_latch_verdict,
 )
+from option_kernel.core.cascade import (
+    AssignmentActionKind,
+    assignment_delivery,
+    classify_cascade_severity,
+    worst_cascade_severity,
+)
 
 
 def _now() -> datetime:
@@ -291,3 +297,37 @@ def test_capital_allocator_is_arrival_order_invariant_and_penalizes_correlation(
     assert by_id["c-weak"] == AllocationStatus.REJECTED_BELOW_CASH_HURDLE
     assert baseline_plan.allocated_total_dollars == Decimal("800.00")
     assert baseline_plan.deployable_budget_dollars == Decimal("800.00")
+
+
+def test_cash_and_margin_views_agree_on_delivery_but_differ_on_uncovered_stock() -> None:
+    def delivery(rate: float | None) -> tuple[AssignmentActionKind, int, float, float]:
+        return assignment_delivery(
+            right=OptionRight.CALL,
+            short_quantity=2,
+            multiplier=10,
+            strike=150.0,
+            buying_power=5000.0,
+            held_shares=5,
+            short_stock_margin_rate=rate,
+        )
+
+    cash_view = delivery(None)
+    margin_view = delivery(0.50)
+    assert cash_view == (AssignmentActionKind.SHORT_CALL_DELIVERS_SHARES, -20, 3000.0, 8000.0)
+    assert cash_view[:3] == margin_view[:3]
+    assert margin_view[3] == 3875.0
+
+
+def test_cascade_floor_is_strict_and_isolated_wing_never_masks_critical() -> None:
+    def severity(ratio: float, isolated: bool) -> CascadeSeverity:
+        return classify_cascade_severity(
+            bp_ratio=ratio, warn_ratio=0.3, critical_ratio=0.1, isolated_long=isolated
+        )
+
+    with pytest.raises(ValueError, match="non-finite"):
+        severity(float("nan"), False)
+    assert severity(0.3, False) == CascadeSeverity.OK
+    assert severity(0.3, True) == CascadeSeverity.WARN
+    assert severity(0.1, False) == CascadeSeverity.WARN
+    outcomes = (severity(0.1, False), severity(0.099999, True), severity(0.5, False))
+    assert worst_cascade_severity(iter(outcomes)) == CascadeSeverity.CRITICAL

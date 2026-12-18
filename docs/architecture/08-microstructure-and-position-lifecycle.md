@@ -4,8 +4,10 @@
 
 ### Spread-State Classification Without False Regime Inference
 A classic production trap is inferring *"liquidity just collapsed"* on the very first quote snapshot with no prior baseline. `option-kernel` separates:
-- **Absolute state (`SpreadState`):** `TIGHT_NORMAL`, `WIDE_STRESSED`, `ONE_SIDED`, `CROSSED_OR_LOCKED`, `STALE`.
+- **Absolute state (`SpreadState`):** `TIGHT`, `NORMAL`, `WIDE`, `EXTREME`, `ONE_SIDED`, `CROSSED_OR_LOCKED`, `STALE`.
 - **Change-vs-baseline (`LiquidityRegimeDelta`):** `IMPROVED`, `STABLE`, `DETERIORATED`, `NO_PRIOR_BASELINE` — never fabricating a regime shock when no baseline exists.
+
+`classify_spread_bps` returns both raw and effective tiers using the caller's precision and thresholds. A downgrade requires the spread to fall strictly below the prior tier's release boundary. The quote adapter handles quality states and decimal rounding before selecting a tier.
 
 ### Liquidity Envelope & External-Deadline Backward Scheduling
 - **Liquidity Envelope:** Caps executable contract quantity based on displayed bid/ask size, relative spread width, and observed open interest (degrading cleanly when OI is `Measured.unknown`).
@@ -25,8 +27,14 @@ A classic production trap is inferring *"liquidity just collapsed"* on the very 
 - **Immutable Age Clock:** Holding duration is measured strictly from `ThesisLineage.opened_at` and contract expiration DTE—**never reset by review cycle frequency or heartbeats**.
 - **Honest Roll Accounting:** Rolling a position explicitly realizes and records P&L on the closing group and evaluates the new expiration net of round-trip transaction cost.
 
+### Advisory exits and assignment previews
+
+`arbitrate_exit_policy` keeps the triggered votes in caller-defined template order. It selects by severity, then exit action, then template order. It does not acquire an execution lease.
+
+`core.cascade.assignment_delivery` shares signed delivery math across two distinct views. An explicit `short_stock_margin_rate=None` requests a cash-flow preview. The account simulation supplies a positive margin rate and charges uncovered call shares after applying available stock. `classify_cascade_severity` compares the caller's ratio to strict floors and accepts an independent isolated-long warning. `worst_cascade_severity` preserves the maximum breach across legs.
+
 ### Single-Executor Forced-Exit Priority Arbiter
-Multiple monitors (expiration watchdog, assignment cascade, broken-leg detector, hard stop-loss, thesis invalidation, take-profit) emit typed `ExitSignal`s independently, while a single deterministic `ExitArbiter` ranks them by strict `Survive → Consistent → Profit` precedence:
+Multiple monitors (expiration watchdog, assignment cascade, broken-leg detector, hard stop-loss, thesis invalidation, take-profit) emit typed `ExitSignal`s independently, while a single deterministic `ExitArbiter` ranks triggered actions by EXIT before REDUCE. For the same action the priority order is
 1. `BROKEN_LEG_UNCOVERED_SHORT`
 2. `EXPIRATION_PIN_OR_ASSIGNMENT_CASCADE`
 3. `ACCOUNT_HARD_DRAWDOWN_FLATTEN`

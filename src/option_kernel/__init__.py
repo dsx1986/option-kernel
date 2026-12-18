@@ -33,7 +33,12 @@ from option_kernel.core.allocator import (
 from option_kernel.core.american import (
     AmericanPricingInputs,
     AmericanPricingResult,
+    CrrArrayBackend,
+    CrrTreeShape,
     DiscreteDividend,
+    crr_price_and_boundary,
+    crr_relative_bump_greeks,
+    crr_tree_shape,
     price_american_crr,
 )
 from option_kernel.core.assignment import (
@@ -51,7 +56,10 @@ from option_kernel.core.cascade import (
     CascadeConfig,
     CascadeSeverity,
     ShortLegCascadeImpact,
+    assignment_delivery,
+    classify_cascade_severity,
     evaluate_assignment_cascade,
+    worst_cascade_severity,
 )
 from option_kernel.core.execution import ExecutionSafetyConfig, ExecutionSafetyGate
 from option_kernel.core.gates import (
@@ -59,6 +67,7 @@ from option_kernel.core.gates import (
     GateEngine,
     GateEvaluationSummary,
     GateOutcome,
+    GateStage,
     GateVerdict,
 )
 from option_kernel.core.greeks import (
@@ -111,6 +120,9 @@ from option_kernel.core.lifecycle_policy import (
     ExitAction,
     ExitArbiter,
     ExitArbitrationDecision,
+    ExitPolicyAction,
+    ExitPolicySeverity,
+    ExitPolicyVote,
     ExitSignal,
     ExitSignalKind,
     GroupValuationReport,
@@ -118,6 +130,7 @@ from option_kernel.core.lifecycle_policy import (
     RollEvaluationResult,
     TripleBarrierEvaluation,
     ValuationMode,
+    arbitrate_exit_policy,
     evaluate_roll_transition,
     evaluate_triple_barrier,
     invalidation_cooldown_until,
@@ -135,6 +148,7 @@ from option_kernel.core.microstructure import (
     SpreadClassifierConfig,
     SpreadState,
     SpreadStateClassification,
+    classify_spread_bps,
     classify_spread_state,
     compute_implementation_shortfall,
     evaluate_liquidity_envelope,
@@ -161,6 +175,7 @@ from option_kernel.core.reconciliation import (
     ReconciliationEngine,
     ReconciliationResult,
     TrackedOrder,
+    position_drift_kind,
 )
 from option_kernel.core.risk import AccountRiskConfig, AccountRiskGate
 from option_kernel.core.stress import (
@@ -181,6 +196,12 @@ from option_kernel.core.structures import (
     build_iron_condor,
     build_vertical_spread,
     evaluate_horizon_pnl_matrix,
+)
+from option_kernel.core.symbols import (
+    canonical_leg_symbol,
+    combo_contract_set,
+    compact_occ_symbol,
+    duplicate_leg_symbols,
 )
 from option_kernel.core.types import (
     AccountSnapshot,
@@ -340,6 +361,8 @@ __all__ = [
     "ComboFrictionSummary",
     "ConfidenceTier",
     "CoverageState",
+    "CrrArrayBackend",
+    "CrrTreeShape",
     "DailyLossLatchConfig",
     "DailyLossLatchState",
     "DataReadinessReport",
@@ -359,6 +382,9 @@ __all__ = [
     "ExitAction",
     "ExitArbiter",
     "ExitArbitrationDecision",
+    "ExitPolicyAction",
+    "ExitPolicySeverity",
+    "ExitPolicyVote",
     "ExitSignal",
     "ExitSignalKind",
     "FillEvent",
@@ -366,6 +392,7 @@ __all__ = [
     "GateEngine",
     "GateEvaluationSummary",
     "GateOutcome",
+    "GateStage",
     "GateVerdict",
     "Greeks",
     "GroupValuationReport",
@@ -466,15 +493,22 @@ __all__ = [
     "VolatilityDecomposition",
     "agent_decision_json_schema",
     "aggregate_portfolio_dollar_greeks",
+    "arbitrate_exit_policy",
+    "assignment_delivery",
     "bar_return_components",
     "bipower_scale",
     "black_scholes_price",
     "build_calendar_spread",
     "build_iron_condor",
     "build_vertical_spread",
+    "canonical_leg_symbol",
+    "classify_cascade_severity",
     "classify_lee_mykland_return",
+    "classify_spread_bps",
     "classify_spread_state",
     "close_to_close_volatility",
+    "combo_contract_set",
+    "compact_occ_symbol",
     "compute_implementation_shortfall",
     "compute_position_dollar_greeks",
     "compute_raw_merton_pricing",
@@ -483,8 +517,12 @@ __all__ = [
     "compute_vanna",
     "compute_variance_risk_premium",
     "compute_vomma",
+    "crr_price_and_boundary",
+    "crr_relative_bump_greeks",
+    "crr_tree_shape",
     "daily_realized_variance_from_closes",
     "decompose_realized_variance",
+    "duplicate_leg_symbols",
     "european_price_bounds",
     "evaluate_assignment_cascade",
     "evaluate_horizon_pnl_matrix",
@@ -512,6 +550,7 @@ __all__ = [
     "norm_pdf",
     "parkinson_volatility",
     "parse_occ_option_symbol",
+    "position_drift_kind",
     "predict_har_rv_variance",
     "price_american_crr",
     "price_log_returns",
@@ -532,8 +571,9 @@ __all__ = [
     "trim_bars_to_window",
     "value_position_group",
     "verify_har_rv_forward_projection",
+    "worst_cascade_severity",
     "yang_zhang_float_volatility",
     "yang_zhang_volatility",
 ]
 
-__version__ = "1.2.0"
+__version__ = "1.3.0"

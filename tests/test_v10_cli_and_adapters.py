@@ -39,6 +39,11 @@ from option_kernel import (
     parse_occ_option_symbol,
 )
 from option_kernel.cli import main as cli_main
+from option_kernel.core.symbols import (
+    canonical_leg_symbol,
+    combo_contract_set,
+    duplicate_leg_symbols,
+)
 from option_kernel.runtime.adapters.alpaca import (
     AlpacaAccountRecord,
     AlpacaFillRecord,
@@ -409,3 +414,18 @@ def test_cli_version_stress_replay_and_audit_demos(
     in_file.write_text(sample.model_dump_json(), encoding="utf-8")
     assert cli_main(["stress", "--input", str(in_file)]) == 0
     assert json.loads(capsys.readouterr().out)["status"] == "PASS"
+
+
+def test_compact_occ_aliases_share_inventory_and_order_identity() -> None:
+    call = "SPY270115C00600000"
+    put = "SPY270115P00600000"
+    padded = " o:spy   270115c00600000 "
+    assert parse_occ_option_symbol(padded).symbol == call
+    assert canonical_leg_symbol(padded) == call
+    assert canonical_leg_symbol("BRK B") == "BRK B"
+    assert duplicate_leg_symbols([call, put, padded, call]) == (call,)
+    assert combo_contract_set([put, padded]) == (call, put)
+    assert combo_contract_set([padded, call]) == ()
+    assert combo_contract_set([call, put, "UNKNOWN"]) == ()
+    with pytest.raises(ValueError):
+        parse_occ_option_symbol("SPY270229C00600000")

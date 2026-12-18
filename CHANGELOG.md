@@ -2,6 +2,12 @@
 
 All notable changes to `option-kernel` are documented in this file.
 
+## [1.3.0] - 2026-12-18
+
+- Added scalar and optional array CRR pricing, exercise boundaries and relative bump Greeks. Preserved missing vanna in IV-jump projections.
+- Exposed four decision stages and one blocking rule for A–G gates. Added pure delivery, severity, spread hysteresis and exit arbitration helpers.
+- Unified contract symbols, duplicate detection and position drift classification across adapters. Kept economic validation separate from identity matching.
+
 ## [1.2.0] - 2026-12-18
 
 ### Added

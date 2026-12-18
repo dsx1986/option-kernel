@@ -26,6 +26,12 @@ On the other extreme, production autonomous options systems often collapse under
 
 ---
 
+## Shared decision primitives
+
+Use `GateClass.stage` for responsibility and `may_synchronously_block` for the order verdict. A missing citation stays in the audit trail. Assignment delivery, spread hysteresis and exit arbitration are available as pure functions for replay and online decisions. The American tree exposes the same exercise boundary and bump calculations to scalar and optional array callers.
+
+Use `canonical_leg_symbol` for contract identity and `duplicate_leg_symbols` before submission. `combo_contract_set` matches inventory only. Order idempotency also needs side, ratio and quantity. `position_drift_kind` classifies observed differences without placing an order or changing the ledger.
+
 ## Architecture
 
 ```mermaid
