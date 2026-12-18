@@ -3,12 +3,12 @@
 from __future__ import annotations
 
 import math
-from collections.abc import Sequence
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 from enum import StrEnum
-from typing import Final, Literal
+from typing import Final, Literal, Protocol, TypeVar
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -730,3 +730,414 @@ def verify_har_rv_forward_projection(
             HarRvProvenanceStatus.TARGET_NOT_ORTHOGONAL, reproduced, rel_err, worst
         )
     return HarRvProvenanceCheck(HarRvProvenanceStatus.OK, reproduced, rel_err, worst)
+
+
+# ---------------------------------------------------------------------------
+# Float OHLC realized-vol estimators, exact variance decomposition & Simpson
+# ---------------------------------------------------------------------------
+
+DEFAULT_RV_ANNUALIZATION_FACTOR: Final[int] = 252
+DEFAULT_EWMA_LAMBDA: Final[float] = 0.94
+DEFAULT_RV_WINDOW_DAYS: Final[int] = 20
+DEFAULT_JUMP_WINDOW: Final[int] = 10
+DEFAULT_JUMP_ALPHA: Final[float] = 0.05
+
+_BarT = TypeVar("_BarT")
+
+
+class OhlcBarLike(Protocol):
+    """Minimal float OHLC bar protocol accepted by realized-volatility estimators."""
+
+    @property
+    def open(self) -> float | None: ...
+    @property
+    def high(self) -> float | None: ...
+    @property
+    def low(self) -> float | None: ...
+    @property
+    def close(self) -> float | None: ...
+
+
+def _finite_float_or_none(value: float | int | None) -> float | None:
+    if value is None or isinstance(value, bool):
+        return None
+    try:
+        result = float(value)
+    except (TypeError, ValueError):
+        return None
+    return result if math.isfinite(result) else None
+
+
+def trim_bars_to_window(bars: Sequence[_BarT], window_days: int) -> Sequence[_BarT]:
+    """Return trailing ``window_days + 1`` bars (``window_days`` return transitions)."""
+    if window_days <= 0 or len(bars) <= window_days + 1:
+        return bars
+    return bars[-(window_days + 1) :]
+
+
+def sample_variance(values: Iterable[float]) -> float | None:
+    """Unbiased sample variance (``n - 1`` denominator), or ``None`` if ``n < 2``."""
+    seq = list(values)
+    n = len(seq)
+    if n < 2:
+        return None
+    mean = sum(seq) / n
+    return sum((v - mean) ** 2 for v in seq) / (n - 1)
+
+
+def bar_return_components(
+    prev: OhlcBarLike, curr: OhlcBarLike
+) -> tuple[float, float, float] | None:
+    """Return ``(overnight, open_to_close, rogers_satchell)`` log components per bar transition."""
+    high = _finite_float_or_none(curr.high)
+    low = _finite_float_or_none(curr.low)
+    open_ = _finite_float_or_none(curr.open)
+    close = _finite_float_or_none(curr.close)
+    prev_close = _finite_float_or_none(prev.close)
+    if (
+        high is None
+        or low is None
+        or open_ is None
+        or close is None
+        or prev_close is None
+        or min(high, low, open_, close, prev_close) <= 0.0
+    ):
+        return None
+    overnight = math.log(open_ / prev_close)
+    open_close = math.log(close / open_)
+    rs = math.log(high / open_) * math.log(high / close) + math.log(low / open_) * math.log(
+        low / close
+    )
+    return overnight, open_close, rs
+
+
+def close_to_close_volatility(
+    bars: Sequence[OhlcBarLike], *, annualization_factor: int = DEFAULT_RV_ANNUALIZATION_FACTOR
+) -> float | None:
+    """Annualized sample standard deviation of adjacent close-to-close log returns."""
+    closes = [_finite_float_or_none(bar.close) for bar in bars]
+    if any(c is None or c <= 0.0 for c in closes):
+        return None
+    valid_closes = [c for c in closes if c is not None]
+    returns = [math.log(valid_closes[i] / valid_closes[i - 1]) for i in range(1, len(valid_closes))]
+    if not returns:
+        return None
+    mean = sum(returns) / len(returns)
+    variance = sum((r - mean) ** 2 for r in returns) / max(1, len(returns) - 1)
+    return math.sqrt(variance * annualization_factor)
+
+
+def parkinson_volatility(
+    bars: Sequence[OhlcBarLike], *, annualization_factor: int = DEFAULT_RV_ANNUALIZATION_FACTOR
+) -> float | None:
+    """Annualized Parkinson high-low range volatility estimator."""
+    contributions: list[float] = []
+    for bar in bars:
+        high = _finite_float_or_none(bar.high)
+        low = _finite_float_or_none(bar.low)
+        if high is None or low is None or high <= 0.0 or low <= 0.0 or high < low:
+            return None
+        contributions.append(math.log(high / low) ** 2)
+    if not contributions:
+        return None
+    coefficient = 1.0 / (4.0 * math.log(2.0) * len(contributions))
+    variance = coefficient * sum(contributions)
+    return math.sqrt(variance * annualization_factor)
+
+
+def garman_klass_volatility(
+    bars: Sequence[OhlcBarLike], *, annualization_factor: int = DEFAULT_RV_ANNUALIZATION_FACTOR
+) -> float | None:
+    """Annualized Garman-Klass OHLC range volatility estimator."""
+    contributions: list[float] = []
+    for bar in bars:
+        high = _finite_float_or_none(bar.high)
+        low = _finite_float_or_none(bar.low)
+        open_ = _finite_float_or_none(bar.open)
+        close = _finite_float_or_none(bar.close)
+        if (
+            high is None
+            or low is None
+            or open_ is None
+            or close is None
+            or min(high, low, open_, close) <= 0.0
+        ):
+            return None
+        log_hl = math.log(high / low)
+        log_co = math.log(close / open_)
+        contributions.append(0.5 * log_hl**2 - (2.0 * math.log(2.0) - 1.0) * log_co**2)
+    if not contributions:
+        return None
+    variance = sum(contributions) / len(contributions)
+    return math.sqrt(max(0.0, variance) * annualization_factor)
+
+
+def _yang_zhang_components(
+    bars: Sequence[OhlcBarLike],
+) -> tuple[list[float], list[float], list[float]] | None:
+    overnight_returns: list[float] = []
+    open_close_returns: list[float] = []
+    rs_terms: list[float] = []
+    for i in range(1, len(bars)):
+        triple = bar_return_components(bars[i - 1], bars[i])
+        if triple is None:
+            return None
+        overnight, open_close, rs = triple
+        overnight_returns.append(overnight)
+        open_close_returns.append(open_close)
+        rs_terms.append(rs)
+    return overnight_returns, open_close_returns, rs_terms
+
+
+def rogers_satchell_volatility(
+    bars: Sequence[OhlcBarLike], *, annualization_factor: int = DEFAULT_RV_ANNUALIZATION_FACTOR
+) -> float | None:
+    """Drift-independent Rogers-Satchell estimator over transition bars."""
+    components = _yang_zhang_components(bars)
+    if components is None:
+        return None
+    rs_terms = components[2]
+    if not rs_terms:
+        return None
+    variance = sum(rs_terms) / len(rs_terms)
+    return math.sqrt(max(0.0, variance) * annualization_factor)
+
+
+def yang_zhang_float_volatility(
+    bars: Sequence[OhlcBarLike], *, annualization_factor: int = DEFAULT_RV_ANNUALIZATION_FACTOR
+) -> float | None:
+    """Annualized Yang-Zhang (2000) float estimator without artificial RS clamping."""
+    if len(bars) < 3:
+        return None
+    components = _yang_zhang_components(bars)
+    if components is None:
+        return None
+    overnight_returns, open_close_returns, rs_terms = components
+    n = len(overnight_returns)
+    if n < 2:
+        return None
+    overnight_var = sample_variance(overnight_returns)
+    open_close_var = sample_variance(open_close_returns)
+    if overnight_var is None or open_close_var is None:
+        return None
+    rs_var = sum(rs_terms) / n
+    k = 0.34 / (1.34 + (n + 1) / max(1, n - 1))
+    variance = overnight_var + k * open_close_var + (1.0 - k) * rs_var
+    if variance < 0.0:
+        return None
+    return math.sqrt(variance * annualization_factor)
+
+
+def ewma_volatility(
+    bars: Sequence[OhlcBarLike],
+    *,
+    annualization_factor: int = DEFAULT_RV_ANNUALIZATION_FACTOR,
+    decay: float = DEFAULT_EWMA_LAMBDA,
+) -> float | None:
+    """Annualized RiskMetrics EWMA realized volatility from close prices."""
+    closes = [_finite_float_or_none(bar.close) for bar in bars]
+    if any(c is None or c <= 0.0 for c in closes) or not (0.0 < decay < 1.0):
+        return None
+    valid_closes = [c for c in closes if c is not None]
+    returns = [math.log(valid_closes[i] / valid_closes[i - 1]) for i in range(1, len(valid_closes))]
+    if not returns:
+        return None
+    variance = returns[0] ** 2
+    for r in returns[1:]:
+        variance = decay * variance + (1.0 - decay) * (r**2)
+    return math.sqrt(variance * annualization_factor)
+
+
+class VarianceDecompositionStatus(StrEnum):
+    OK = "ok"
+    INSUFFICIENT_BARS = "insufficient_bars"
+    UNUSABLE_BARS = "unusable_bars"
+
+
+class JumpScanStatus(StrEnum):
+    OK = "ok"
+    WARMUP = "warmup"
+    DEGENERATE_SCALE = "degenerate_scale"
+
+
+@dataclass(frozen=True, slots=True)
+class VarianceDecomposition:
+    """Exact overnight vs. intraday variance split and Lee-Mykland gap scan."""
+
+    status: VarianceDecompositionStatus
+    overnight_variance: float | None
+    intraday_variance: float | None
+    covariance_term: float | None
+    sample_size: int
+    annualization_factor: int
+    jump_status: JumpScanStatus
+    jump_days: int
+    days_tested: int
+    days_degenerate: int
+    critical_value: float | None
+    max_abs_statistic: float | None
+
+    @property
+    def total_variance(self) -> float | None:
+        """Close-to-close variance reconstructed identically as overnight + intraday + cov."""
+        if self.overnight_variance is None or self.intraday_variance is None:
+            return None
+        return self.overnight_variance + self.intraday_variance + (self.covariance_term or 0.0)
+
+    @property
+    def gap_share(self) -> float | None:
+        """Overnight share against additive ``overnight + intraday`` variance."""
+        if self.overnight_variance is None or self.intraday_variance is None:
+            return None
+        additive = self.overnight_variance + self.intraday_variance
+        return self.overnight_variance / additive if additive > 0.0 else None
+
+
+@dataclass(frozen=True, slots=True)
+class _OvernightJumpScan:
+    status: JumpScanStatus
+    jump_days: int
+    days_tested: int
+    days_degenerate: int
+    critical_value: float | None
+    max_abs_statistic: float | None
+
+
+def _scan_overnight_jumps(
+    overnight: Sequence[float], *, window: int, alpha: float
+) -> _OvernightJumpScan:
+    testable = max(0, len(overnight) - window)
+    critical = lee_mykland_critical_value(testable, alpha) if testable > 1 else None
+    if testable == 0 or critical is None:
+        return _OvernightJumpScan(JumpScanStatus.WARMUP, 0, testable, 0, critical, None)
+    jumps = 0
+    tested = 0
+    degenerate = 0
+    peak: float | None = None
+    for index in range(window, len(overnight)):
+        scale = bipower_scale(overnight[index - window : index])
+        if scale is None:
+            degenerate += 1
+            continue
+        tested += 1
+        statistic = abs(overnight[index]) / scale
+        peak = statistic if peak is None else max(peak, statistic)
+        if statistic > critical:
+            jumps += 1
+    if tested == 0:
+        return _OvernightJumpScan(JumpScanStatus.DEGENERATE_SCALE, 0, 0, degenerate, critical, None)
+    return _OvernightJumpScan(JumpScanStatus.OK, jumps, tested, degenerate, critical, peak)
+
+
+def decompose_realized_variance(
+    bars: Sequence[OhlcBarLike],
+    *,
+    window_days: int = DEFAULT_RV_WINDOW_DAYS,
+    annualization_factor: int = DEFAULT_RV_ANNUALIZATION_FACTOR,
+    jump_window: int = DEFAULT_JUMP_WINDOW,
+    alpha: float = DEFAULT_JUMP_ALPHA,
+) -> VarianceDecomposition:
+    """Split daily variance into overnight + intraday + covariance + Lee-Mykland gap scan."""
+    windowed = trim_bars_to_window(bars, window_days)
+    if len(windowed) < 3:
+        return VarianceDecomposition(
+            status=VarianceDecompositionStatus.INSUFFICIENT_BARS,
+            overnight_variance=None,
+            intraday_variance=None,
+            covariance_term=None,
+            sample_size=max(0, len(windowed) - 1),
+            annualization_factor=annualization_factor,
+            jump_status=JumpScanStatus.WARMUP,
+            jump_days=0,
+            days_tested=0,
+            days_degenerate=0,
+            critical_value=None,
+            max_abs_statistic=None,
+        )
+    overnight: list[float] = []
+    open_close: list[float] = []
+    for index in range(1, len(windowed)):
+        triple = bar_return_components(windowed[index - 1], windowed[index])
+        if triple is None:
+            return VarianceDecomposition(
+                status=VarianceDecompositionStatus.UNUSABLE_BARS,
+                overnight_variance=None,
+                intraday_variance=None,
+                covariance_term=None,
+                sample_size=0,
+                annualization_factor=annualization_factor,
+                jump_status=JumpScanStatus.WARMUP,
+                jump_days=0,
+                days_tested=0,
+                days_degenerate=0,
+                critical_value=None,
+                max_abs_statistic=None,
+            )
+        overnight.append(triple[0])
+        open_close.append(triple[1])
+    overnight_var = sample_variance(overnight)
+    open_close_var = sample_variance(open_close)
+    if overnight_var is None or open_close_var is None:
+        return VarianceDecomposition(
+            status=VarianceDecompositionStatus.INSUFFICIENT_BARS,
+            overnight_variance=None,
+            intraday_variance=None,
+            covariance_term=None,
+            sample_size=len(overnight),
+            annualization_factor=annualization_factor,
+            jump_status=JumpScanStatus.WARMUP,
+            jump_days=0,
+            days_tested=0,
+            days_degenerate=0,
+            critical_value=None,
+            max_abs_statistic=None,
+        )
+    total_var = sample_variance(
+        [night + day for night, day in zip(overnight, open_close, strict=True)]
+    )
+    covariance = total_var - overnight_var - open_close_var if total_var is not None else None
+    scan = _scan_overnight_jumps(overnight, window=jump_window, alpha=alpha)
+    return VarianceDecomposition(
+        status=VarianceDecompositionStatus.OK,
+        overnight_variance=overnight_var * annualization_factor,
+        intraday_variance=open_close_var * annualization_factor,
+        covariance_term=covariance * annualization_factor if covariance is not None else None,
+        sample_size=len(overnight),
+        annualization_factor=annualization_factor,
+        jump_status=scan.status,
+        jump_days=scan.jump_days,
+        days_tested=scan.days_tested,
+        days_degenerate=scan.days_degenerate,
+        critical_value=scan.critical_value,
+        max_abs_statistic=scan.max_abs_statistic,
+    )
+
+
+def simpson_integrate(
+    fn: Callable[[float], float | None],
+    low: float,
+    high: float,
+    *,
+    nodes: int = 21,
+) -> float | None:
+    """Composite Simpson integration over ``[low, high]`` using ``nodes`` odd grid points."""
+    if nodes < 3 or nodes % 2 == 0 or not (math.isfinite(low) and math.isfinite(high)):
+        return None
+    width = high - low
+    if width <= 0.0:
+        return None
+    step = width / (nodes - 1)
+    total = 0.0
+    for index in range(nodes):
+        val = fn(low + index * step)
+        if val is None or not math.isfinite(val):
+            return None
+        if index in (0, nodes - 1):
+            weight = 1.0
+        elif index % 2 == 1:
+            weight = 4.0
+        else:
+            weight = 2.0
+        total += weight * val
+    integral = total * step / 3.0
+    return integral if math.isfinite(integral) else None

@@ -4,27 +4,17 @@ from __future__ import annotations
 
 import math
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from decimal import ROUND_HALF_UP, Decimal
-from typing import Literal
+from typing import Literal, Protocol
 
 from pydantic import BaseModel, ConfigDict
 
-from option_kernel.core.pricing import PricingInputs
+from option_kernel.core.pricing import PricingInputs, norm_cdf, norm_pdf
 from option_kernel.core.types import Greeks, Measured, OptionRight, Position
 
 _QUANT_6 = Decimal("0.000001")
 _PENNY = Decimal("0.01")
-_SQRT_2 = math.sqrt(2.0)
-_SQRT_2PI = math.sqrt(2.0 * math.pi)
-
-
-def _norm_cdf(x: float) -> float:
-    return 0.5 * (1.0 + math.erf(x / _SQRT_2))
-
-
-def _norm_pdf(x: float) -> float:
-    return math.exp(-0.5 * x * x) / _SQRT_2PI
 
 
 def _q6(value: float) -> Decimal:
@@ -109,7 +99,7 @@ def compute_raw_secondary_greeks(
     d2 = d1 - sigma_sqrt_t
 
     disc_q = math.exp(-dividend_yield * time_to_expiry_years)
-    pdf_d1 = _norm_pdf(d1)
+    pdf_d1 = norm_pdf(d1)
 
     gamma = (disc_q * pdf_d1) / (spot * sigma_sqrt_t)
     raw_vega = spot * disc_q * pdf_d1 * sqrt_t
@@ -125,9 +115,9 @@ def compute_raw_secondary_greeks(
         / (2.0 * time_to_expiry_years * sigma_sqrt_t)
     )
     if is_call:
-        charm = dividend_yield * disc_q * _norm_cdf(d1) - charm_common
+        charm = dividend_yield * disc_q * norm_cdf(d1) - charm_common
     else:
-        charm = -dividend_yield * disc_q * _norm_cdf(-d1) - charm_common
+        charm = -dividend_yield * disc_q * norm_cdf(-d1) - charm_common
 
     veta = raw_vega * (
         dividend_yield
@@ -344,3 +334,150 @@ def aggregate_portfolio_dollar_greeks(
             per_position=tuple(items),
         )
     )
+
+
+def compute_vanna(
+    *,
+    spot: float,
+    strike: float,
+    t_years: float,
+    sigma: float,
+    r: float = 0.0,
+    q: float = 0.0,
+) -> float:
+    """Return Merton dDelta/dSigma (per unit IV), raising ``ValueError`` on bad inputs."""
+    measured = compute_raw_secondary_greeks(
+        is_call=True,
+        spot=spot,
+        strike=strike,
+        time_to_expiry_years=t_years,
+        volatility=sigma,
+        risk_free_rate=r,
+        dividend_yield=q,
+    )
+    if not measured.is_known or measured.value is None:
+        raise ValueError(f"Black-Scholes inputs invalid for vanna: {measured.unknown_reason}")
+    return measured.value.vanna
+
+
+def compute_vomma(
+    *,
+    spot: float,
+    strike: float,
+    t_years: float,
+    sigma: float,
+    r: float = 0.0,
+    q: float = 0.0,
+) -> float:
+    """Return Merton dVega/dSigma (volga per unit IV), raising ``ValueError`` on bad inputs."""
+    measured = compute_raw_secondary_greeks(
+        is_call=True,
+        spot=spot,
+        strike=strike,
+        time_to_expiry_years=t_years,
+        volatility=sigma,
+        risk_free_rate=r,
+        dividend_yield=q,
+    )
+    if not measured.is_known or measured.value is None:
+        raise ValueError(f"Black-Scholes inputs invalid for vomma: {measured.unknown_reason}")
+    return measured.value.volga
+
+
+@dataclass(frozen=True, slots=True)
+class IvJumpEvent:
+    """Typed IV jump event consumed by delta reprojection helpers."""
+
+    symbol: str
+    iv_before: float
+    iv_after: float
+    observed_at: str | None = None
+
+    @property
+    def iv_change_fraction(self) -> float:
+        if self.iv_before <= 0.0:
+            return 0.0
+        return (self.iv_after - self.iv_before) / self.iv_before
+
+
+def _empty_rationale() -> dict[str, float | bool]:
+    return {}
+
+
+@dataclass(frozen=True, slots=True)
+class VannaReprojectedDelta:
+    """Per-position payload returned from :func:`reproject_delta_on_iv_jump`."""
+
+    position_id: str
+    symbol: str
+    vanna: float
+    delta_before: float
+    delta_shift: float
+    delta_after: float
+    direction: Literal["long_delta", "short_delta", "flat"]
+    rationale: Mapping[str, float | bool] = field(default_factory=_empty_rationale)
+
+
+class VannaPositionLike(Protocol):
+    """Minimal structural position contract consumed by :func:`reproject_delta_on_iv_jump`."""
+
+    @property
+    def position_id(self) -> str: ...
+    @property
+    def symbol(self) -> str: ...
+    @property
+    def delta(self) -> float: ...
+    @property
+    def vanna(self) -> float | None: ...
+
+
+def reproject_delta_on_iv_jump(
+    positions: Sequence[VannaPositionLike],
+    event: IvJumpEvent,
+) -> list[VannaReprojectedDelta]:
+    """Apply ``delta_shift = vanna * (sigma_new - sigma_old)`` per matching position."""
+    change = event.iv_change_fraction
+    iv_diff = event.iv_after - event.iv_before
+    reprojected: list[VannaReprojectedDelta] = []
+    for position in positions:
+        applicable = position.symbol == event.symbol and position.vanna is not None
+        if not applicable:
+            reprojected.append(
+                VannaReprojectedDelta(
+                    position_id=position.position_id,
+                    symbol=position.symbol,
+                    vanna=position.vanna or 0.0,
+                    delta_before=position.delta,
+                    delta_shift=0.0,
+                    delta_after=position.delta,
+                    direction="flat",
+                    rationale={"applicable": False, "iv_change_fraction": change},
+                )
+            )
+            continue
+        vanna_val = position.vanna or 0.0
+        shift = vanna_val * iv_diff
+        new_delta = position.delta + shift
+        if shift > 1e-9:
+            direction: Literal["long_delta", "short_delta", "flat"] = "long_delta"
+        elif shift < -1e-9:
+            direction = "short_delta"
+        else:
+            direction = "flat"
+        reprojected.append(
+            VannaReprojectedDelta(
+                position_id=position.position_id,
+                symbol=position.symbol,
+                vanna=vanna_val,
+                delta_before=position.delta,
+                delta_shift=shift,
+                delta_after=new_delta,
+                direction=direction,
+                rationale={
+                    "applicable": True,
+                    "iv_change_fraction": change,
+                    "iv_diff": iv_diff,
+                },
+            )
+        )
+    return reprojected

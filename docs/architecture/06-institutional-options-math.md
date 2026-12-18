@@ -1,4 +1,4 @@
-# 06 — Institutional Options Math & Volatility Dynamics (v0.5 / v1.1)
+# 06 — Institutional Options Math & Volatility Dynamics (v0.5 / v1.1 / v1.2)
 
 Most open-source Python options tools stop at European Black-Scholes and a `float | None` IV solver. Real US equity options trading fails quickly under those simplifications: US equity contracts are American-style with discrete dividends, vendor quotes regularly violate European no-arbitrage bounds at the close, raw per-contract Greeks cannot be summed across SPY/IWM/NVDA, and overnight gaps dominate intraday realized variance.
 
@@ -20,6 +20,8 @@ Every inversion returns an immutable `IvSolution` with explicit `IvSolveStatus`:
 - `NON_POSITIVE_PRICE`, `INVALID_GEOMETRY`, `PRICE_BELOW_LOWER_BOUND`, `PRICE_ABOVE_UPPER_BOUND`, `MAX_ITERATIONS_EXHAUSTED` — **`value` is structurally guaranteed to be `None`**, and `bound_distance` records the signed distance outside the no-arbitrage bound for quote-incident diagnostics.
 
 Solver algorithm: safeguarded hybrid Newton-Raphson + bisection inside `[1e-6, 5.0]` (retaining ceiling headroom for short-DTE high-vol names like VIX/meme options without cutting real quotes).
+
+For latency-sensitive chain loops or custom pricers, `core/pricing.py` and `core/iv_solver.py` expose IEEE-754 double precision `compute_raw_merton_pricing`, `merton_vega_per_volatility`, `european_price_bounds`, `raw_iv_bound_violation`, `next_iv_probe`, and `solve_raw_implied_volatility`.
 
 ---
 
@@ -50,7 +52,7 @@ Summing raw share-deltas across a `$600` ETF and a `$140` stock is meaningless. 
 - `theta_dollars_1d = theta_per_day * multiplier * signed_qty`
 - `vega_dollars_1pct = vega_per_1pct * multiplier * signed_qty` (via `scalar_vega_dollars(..., vega_unit="per_unit_vol"|"per_1pct_vol")`)
 
-For numeric downstream math requiring full double precision, `compute_raw_secondary_greeks` exposes `RawSecondaryGreeks` (`d1`, `d2`, and all 9 Merton Greeks without `_q6` rounding), with `compute_secondary_greeks` delegating directly to it.
+For numeric downstream math requiring full double precision, `compute_raw_secondary_greeks` exposes `RawSecondaryGreeks` (`d1`, `d2`, and all 9 Merton Greeks without `_q6` rounding), with `compute_secondary_greeks`, `compute_vanna`, and `compute_vomma` delegating directly to it, alongside `reproject_delta_on_iv_jump` for portfolio IV-jump delta shifts.
 
 **Three-valued propagation:** If any active leg lacks valid Greeks or spot, portfolio aggregates report explicit `Measured.unknown(...)` rather than summing partial legs as if missing legs were `0`.
 
@@ -63,4 +65,5 @@ For numeric downstream math requiring full double precision, `compute_raw_second
    - **Yang-Zhang Estimator:** Separates overnight close-to-open jump variance, open-to-close variance, and Rogers-Satchell intraday range variance.
    - **Lee-Mykland (2008) Jump Primitives:** Computes gap-safe `price_log_returns` (never bridging missing bars), jump-robust `bipower_scale` using strictly preceding observations (excluding candidate return from its own denominator), Gumbel multiple-testing critical value `lee_mykland_critical_value`, and `classify_lee_mykland_return`.
    - **OLS Direct-Projection HAR-RV Forecast (`forecast_har_rv_direct`):** Fits Corsi (`1d`, `5d`, `22d`) normal equations directly at target horizon `h` (avoiding 1-step explosive recursion), scales required training observations by `horizon_days * 40` independent blocks, enforces stationarity (`0 <= persistence < 0.999`), refuses negative/degenerate forecasts with `None` instead of zero-clamping (`max(0.0, ...)`), and exposes independent normal-equation orthogonality audit via `verify_har_rv_forward_projection`. (Fixed-weight `har_rv_forecast` remains available for lightweight snapshots.)
+   - **Multi-Estimator Float Realized Vol & Variance Decomposition (`v1.2`):** Provides consistent windowing (`trim_bars_to_window`, `bar_return_components`), `close_to_close_volatility`, `parkinson_volatility`, `garman_klass_volatility`, `rogers_satchell_volatility`, `yang_zhang_float_volatility`, `ewma_volatility`, exact overnight + intraday + covariance `decompose_realized_variance` (integrating the Lee-Mykland scan), and composite `simpson_integrate`.
    - **Variance Risk Premium (VRP):** Compares risk-neutral implied variance ($\sigma_{\text{IV}}^2$) against physical realized variance forecast ($\sigma_{\text{RV}}^2$) and quantifies the overnight-gap share of total variance.
