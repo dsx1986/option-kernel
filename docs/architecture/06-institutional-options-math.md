@@ -1,4 +1,4 @@
-# 06 — Institutional Options Math & Volatility Dynamics (v0.5)
+# 06 — Institutional Options Math & Volatility Dynamics (v0.5 / v1.1)
 
 Most open-source Python options tools stop at European Black-Scholes and a `float | None` IV solver. Real US equity options trading fails quickly under those simplifications: US equity contracts are American-style with discrete dividends, vendor quotes regularly violate European no-arbitrage bounds at the close, raw per-contract Greeks cannot be summed across SPY/IWM/NVDA, and overnight gaps dominate intraday realized variance.
 
@@ -41,13 +41,16 @@ US equity and ETF options are American-style. Using European BSM systematically 
 - **Cross & vol Greeks:** `vanna` ($\partial\Delta/\partial\sigma$), `volga`/`vomma` ($\partial\nu/\partial\sigma$), `veta` ($\partial\nu/\partial t$), `vera` ($\partial\rho/\partial\sigma$), `zomma` ($\partial\Gamma/\partial\sigma$), `ultima` ($\partial\text{volga}/\partial\sigma$).
 - **Spot & time decay Greeks:** `charm` ($\partial\Delta/\partial t$), `speed` ($\partial\Gamma/\partial S$), `color` ($\partial\Gamma/\partial t$).
 
-### Portfolio Dollar-Greeks Conventions
+### Portfolio Dollar-Greeks & Raw IEEE-754 Conventions (v1.1)
 Summing raw share-deltas across a `$600` ETF and a `$140` stock is meaningless. `option-kernel` standardizes portfolio cash exposures:
 - `cash_delta_dollars = delta * spot * multiplier * signed_qty`
 - `beta_weighted_delta_dollars = cash_delta_dollars * beta_to_benchmark`
+- `scalar_gamma_dollars = gamma * spot^2 * multiplier * signed_qty` (VaR/stress dollar-gamma)
 - `gamma_dollars_1pct = 0.5 * gamma * (0.01 * spot)^2 * multiplier * signed_qty` (USD P&L convexity for a 1% spot move)
 - `theta_dollars_1d = theta_per_day * multiplier * signed_qty`
-- `vega_dollars_1pct = vega_per_1pct * multiplier * signed_qty`
+- `vega_dollars_1pct = vega_per_1pct * multiplier * signed_qty` (via `scalar_vega_dollars(..., vega_unit="per_unit_vol"|"per_1pct_vol")`)
+
+For numeric downstream math requiring full double precision, `compute_raw_secondary_greeks` exposes `RawSecondaryGreeks` (`d1`, `d2`, and all 9 Merton Greeks without `_q6` rounding), with `compute_secondary_greeks` delegating directly to it.
 
 **Three-valued propagation:** If any active leg lacks valid Greeks or spot, portfolio aggregates report explicit `Measured.unknown(...)` rather than summing partial legs as if missing legs were `0`.
 
@@ -56,7 +59,8 @@ Summing raw share-deltas across a `$600` ETF and a `$140` stock is meaningless. 
 ## 4. Risk-Neutral Implied Distribution & Overnight-Gap Vol Decomposition (`core/volatility.py`)
 
 1. **Breeden-Litzenberger Implied Distribution:** Extracts the discrete risk-neutral PDF/CDF and implied expected move directly from a strike-ordered call slice using second finite differences ($\frac{\partial^2 C}{\partial K^2} e^{rT}$), while explicitly flagging **butterfly no-arbitrage violations** (negative implied density).
-2. **Overnight-Gap & HAR-RV Volatility Decomposition:**
+2. **Overnight-Gap, Lee-Mykland Jump Test & Direct-Projection OLS HAR-RV (`core/volatility.py`):**
    - **Yang-Zhang Estimator:** Separates overnight close-to-open jump variance, open-to-close variance, and Rogers-Satchell intraday range variance.
-   - **HAR-RV Forecast:** Heterogeneous Autoregressive Realized Volatility combining daily (`1d`), weekly (`5d`), and monthly (`22d`) variance components.
+   - **Lee-Mykland (2008) Jump Primitives:** Computes gap-safe `price_log_returns` (never bridging missing bars), jump-robust `bipower_scale` using strictly preceding observations (excluding candidate return from its own denominator), Gumbel multiple-testing critical value `lee_mykland_critical_value`, and `classify_lee_mykland_return`.
+   - **OLS Direct-Projection HAR-RV Forecast (`forecast_har_rv_direct`):** Fits Corsi (`1d`, `5d`, `22d`) normal equations directly at target horizon `h` (avoiding 1-step explosive recursion), scales required training observations by `horizon_days * 40` independent blocks, enforces stationarity (`0 <= persistence < 0.999`), refuses negative/degenerate forecasts with `None` instead of zero-clamping (`max(0.0, ...)`), and exposes independent normal-equation orthogonality audit via `verify_har_rv_forward_projection`. (Fixed-weight `har_rv_forecast` remains available for lightweight snapshots.)
    - **Variance Risk Premium (VRP):** Compares risk-neutral implied variance ($\sigma_{\text{IV}}^2$) against physical realized variance forecast ($\sigma_{\text{RV}}^2$) and quantifies the overnight-gap share of total variance.

@@ -85,7 +85,11 @@ To keep `option-kernel` permanently maintainable:
 ### v0.8 — Full Position Lifecycle & Forced-Exit Arbiter (Released)
 - Whole-structure natural-price valuation vs. broken-leg fallback, triple-barrier policy with explicit `BarrierBasis` and immutable `opened_at` clock, session invalidation cooldown, honest roll accounting, and single-executor `ExitArbiter` (`core/lifecycle_policy.py`).
 
-### v1.0 — Production Optional Adapters, CLI & PyPI Release (Current)
+### v1.0 — Production Optional Adapters, CLI & PyPI Release (Released)
 - Zero-config CLI (`option_kernel.cli`: `version`, `stress`, `replay`, `audit`) supporting `--input` JSON and `--demo`.
 - Optional extras (`option-kernel[alpaca]`, `[ibkr]`, `[openai]`) providing protocol-typed `AlpacaOptionsBrokerAdapter`, `IbkrOptionsBrokerAdapter`, and `OpenAISDKStructuredClient` with strict paper-first safety fences (`allow_live_trading=False`).
 - Automated PyPI OIDC Trusted Publishing (`.github/workflows/publish.yml`) and `CHANGELOG.md`.
+
+### v1.1 — High-Precision Greeks, Lee-Mykland Jumps & Direct-Projection OLS HAR-RV (Current)
+- Added `RawSecondaryGreeks` / `compute_raw_secondary_greeks` (full IEEE-754 precision consumed by `compute_secondary_greeks` and downstream math engines) plus shared `scalar_*_dollars` helpers (`core/greeks.py`).
+- Extracted Lee-Mykland (2008) bipower jump detection (`price_log_returns`, `bipower_scale`, `lee_mykland_critical_value`, `classify_lee_mykland_return`) and direct-projection OLS Corsi HAR-RV (`forecast_har_rv_direct`, `verify_har_rv_forward_projection`) with stationarity/no-clamp/orthogonality provenance guards (`core/volatility.py`).

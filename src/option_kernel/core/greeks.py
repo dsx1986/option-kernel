@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import math
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
@@ -29,6 +31,23 @@ def _q6(value: float) -> Decimal:
     return Decimal(str(value)).quantize(_QUANT_6, rounding=ROUND_HALF_UP)
 
 
+@dataclass(frozen=True, slots=True)
+class RawSecondaryGreeks:
+    """Full IEEE-754 double precision Merton second/third-order analytical Greeks."""
+
+    d1: float
+    d2: float
+    vanna: float
+    charm: float
+    volga: float
+    veta: float
+    vera: float
+    speed: float
+    color: float
+    zomma: float
+    ultima: float
+
+
 class SecondaryGreeks(BaseModel):
     """All nine Merton (1973) second- and third-order analytical Greeks (raw natural units)."""
 
@@ -45,64 +64,173 @@ class SecondaryGreeks(BaseModel):
     ultima: Decimal  # dVolga/dSigma
 
 
+def compute_raw_secondary_greeks(
+    *,
+    is_call: bool,
+    spot: float,
+    strike: float,
+    time_to_expiry_years: float,
+    volatility: float,
+    risk_free_rate: float,
+    dividend_yield: float = 0.0,
+) -> Measured[RawSecondaryGreeks]:
+    """Compute exact full-precision closed-form Merton higher-order Greeks.
+
+    All calendar-time derivatives (`charm`, `veta`, `color`) use calendar time advancing
+    `dt = -dT` (verified against central finite differences); `vera` is identical for
+    calls and puts because put-call parity makes `rho_call - rho_put` independent of vol.
+    """
+    if not (math.isfinite(spot) and spot > 0.0):
+        return Measured[RawSecondaryGreeks].unknown("spot_not_positive_finite")
+    if not (math.isfinite(strike) and strike > 0.0):
+        return Measured[RawSecondaryGreeks].unknown("strike_not_positive_finite")
+    if not (math.isfinite(time_to_expiry_years) and time_to_expiry_years > 0.0):
+        return Measured[RawSecondaryGreeks].unknown("ttm_not_positive_finite")
+    if not (math.isfinite(volatility) and volatility > 0.0):
+        return Measured[RawSecondaryGreeks].unknown("vol_not_positive_finite")
+    if not math.isfinite(risk_free_rate):
+        return Measured[RawSecondaryGreeks].unknown("rate_not_finite")
+    if not math.isfinite(dividend_yield):
+        return Measured[RawSecondaryGreeks].unknown("qyield_not_finite")
+
+    sqrt_t = math.sqrt(time_to_expiry_years)
+    sigma_sqrt_t = volatility * sqrt_t
+    if sigma_sqrt_t <= 0.0:
+        return Measured[RawSecondaryGreeks].unknown("vol_not_positive_finite")
+
+    try:
+        d1 = (
+            math.log(spot / strike)
+            + (risk_free_rate - dividend_yield + 0.5 * volatility * volatility)
+            * time_to_expiry_years
+        ) / sigma_sqrt_t
+    except (ValueError, ZeroDivisionError):
+        return Measured[RawSecondaryGreeks].unknown("vol_not_positive_finite")
+    d2 = d1 - sigma_sqrt_t
+
+    disc_q = math.exp(-dividend_yield * time_to_expiry_years)
+    pdf_d1 = _norm_pdf(d1)
+
+    gamma = (disc_q * pdf_d1) / (spot * sigma_sqrt_t)
+    raw_vega = spot * disc_q * pdf_d1 * sqrt_t
+
+    drift_diff = risk_free_rate - dividend_yield
+    vanna = -(disc_q * pdf_d1 * d2) / volatility
+    volga = raw_vega * (d1 * d2) / volatility
+
+    charm_common = (
+        disc_q
+        * pdf_d1
+        * (2.0 * drift_diff * time_to_expiry_years - d2 * sigma_sqrt_t)
+        / (2.0 * time_to_expiry_years * sigma_sqrt_t)
+    )
+    if is_call:
+        charm = dividend_yield * disc_q * _norm_cdf(d1) - charm_common
+    else:
+        charm = -dividend_yield * disc_q * _norm_cdf(-d1) - charm_common
+
+    veta = raw_vega * (
+        dividend_yield
+        + (drift_diff * d1) / sigma_sqrt_t
+        - (1.0 + d1 * d2) / (2.0 * time_to_expiry_years)
+    )
+    vera = -(spot * time_to_expiry_years * disc_q * pdf_d1 * d1) / volatility
+    speed = -(gamma / spot) * (d1 / sigma_sqrt_t + 1.0)
+    color = gamma * (
+        dividend_yield
+        + (drift_diff * d1) / sigma_sqrt_t
+        + (1.0 - d1 * d2) / (2.0 * time_to_expiry_years)
+    )
+    zomma = gamma * (d1 * d2 - 1.0) / volatility
+    ultima = -(raw_vega / (volatility * volatility)) * (
+        d1 * d2 * (1.0 - d1 * d2) + d1 * d1 + d2 * d2
+    )
+
+    vals = (d1, d2, vanna, charm, volga, veta, vera, speed, color, zomma, ultima)
+    if not all(math.isfinite(v) for v in vals):
+        return Measured[RawSecondaryGreeks].unknown("non_finite_secondary_greek")
+
+    return Measured.known(
+        RawSecondaryGreeks(
+            d1=d1,
+            d2=d2,
+            vanna=vanna,
+            charm=charm,
+            volga=volga,
+            veta=veta,
+            vera=vera,
+            speed=speed,
+            color=color,
+            zomma=zomma,
+            ultima=ultima,
+        )
+    )
+
+
 def compute_secondary_greeks(inputs: PricingInputs) -> Measured[SecondaryGreeks]:
     """Compute exact closed-form Merton second/third-order Greeks; returns unknown on T=0/vol=0."""
-    s = float(inputs.spot)
-    k = float(inputs.strike)
     t = float(inputs.time_to_expiry_years)
     sigma = float(inputs.volatility)
-    r = float(inputs.risk_free_rate)
-    q = float(inputs.dividend_yield)
-
     if t <= 1e-10 or sigma <= 1e-10:
         return Measured[SecondaryGreeks].unknown("non_positive_time_or_volatility")
 
-    sqrt_t = math.sqrt(t)
-    sigma_sqrt_t = sigma * sqrt_t
-    d1 = (math.log(s / k) + (r - q + 0.5 * sigma * sigma) * t) / sigma_sqrt_t
-    d2 = d1 - sigma_sqrt_t
-
-    disc_q = math.exp(-q * t)
-    pdf_d1 = _norm_pdf(d1)
-
-    gamma = (disc_q * pdf_d1) / (s * sigma_sqrt_t)
-    raw_vega = s * disc_q * pdf_d1 * sqrt_t
-
-    vanna = -(disc_q * pdf_d1 * d2) / sigma
-    volga = raw_vega * (d1 * d2) / sigma
-
-    charm_common = (
-        disc_q * pdf_d1 * (2.0 * (r - q) * t - d2 * sigma_sqrt_t) / (2.0 * t * sigma_sqrt_t)
+    raw = compute_raw_secondary_greeks(
+        is_call=inputs.right == OptionRight.CALL,
+        spot=float(inputs.spot),
+        strike=float(inputs.strike),
+        time_to_expiry_years=t,
+        volatility=sigma,
+        risk_free_rate=float(inputs.risk_free_rate),
+        dividend_yield=float(inputs.dividend_yield),
     )
-    if inputs.right == OptionRight.CALL:
-        charm = q * disc_q * _norm_cdf(d1) - charm_common
-    else:
-        charm = -q * disc_q * _norm_cdf(-d1) - charm_common
-
-    veta = raw_vega * (q + ((r - q) * d1) / sigma_sqrt_t - (1.0 + d1 * d2) / (2.0 * t))
-    vera = -(s * t * disc_q * pdf_d1 * d1) / sigma
-    speed = -(gamma / s) * (d1 / sigma_sqrt_t + 1.0)
-    color = gamma * (q + ((r - q) * d1) / sigma_sqrt_t + (1.0 - d1 * d2) / (2.0 * t))
-    zomma = gamma * (d1 * d2 - 1.0) / sigma
-    ultima = -(raw_vega / (sigma * sigma)) * (d1 * d2 * (1.0 - d1 * d2) + d1 * d1 + d2 * d2)
-
-    vals = (vanna, charm, volga, veta, vera, speed, color, zomma, ultima)
-    if not all(math.isfinite(v) for v in vals):
-        return Measured[SecondaryGreeks].unknown("non_finite_secondary_greek")
-
+    if not raw.is_known or raw.value is None:
+        return Measured[SecondaryGreeks].unknown(raw.unknown_reason or "non_finite_secondary_greek")
+    r = raw.value
     return Measured.known(
         SecondaryGreeks(
-            vanna=_q6(vanna),
-            charm=_q6(charm),
-            volga=_q6(volga),
-            veta=_q6(veta),
-            vera=_q6(vera),
-            speed=_q6(speed),
-            color=_q6(color),
-            zomma=_q6(zomma),
-            ultima=_q6(ultima),
+            vanna=_q6(r.vanna),
+            charm=_q6(r.charm),
+            volga=_q6(r.volga),
+            veta=_q6(r.veta),
+            vera=_q6(r.vera),
+            speed=_q6(r.speed),
+            color=_q6(r.color),
+            zomma=_q6(r.zomma),
+            ultima=_q6(r.ultima),
         )
     )
+
+
+def scalar_cash_delta_dollars(delta: float, underlying_price: float, multiplier: float) -> float:
+    """Dollar delta (`delta * S * multiplier`); multiplier includes size and position sign."""
+    return delta * underlying_price * multiplier
+
+
+def scalar_gamma_dollars(gamma: float, underlying_price: float, multiplier: float) -> float:
+    """VaR/stress dollar gamma (`gamma * S^2 * multiplier`)."""
+    return gamma * underlying_price * underlying_price * multiplier
+
+
+def scalar_gamma_dollars_1pct(gamma: float, underlying_price: float, multiplier: float) -> float:
+    """1%-move Taylor PnL dollar gamma (`0.5 * gamma * (0.01 * S)^2 * multiplier`)."""
+    move = 0.01 * underlying_price
+    return 0.5 * gamma * move * move * multiplier
+
+
+def scalar_theta_dollars(theta_per_day: float, multiplier: float) -> float:
+    """Daily theta dollars (`theta_per_day * multiplier`)."""
+    return theta_per_day * multiplier
+
+
+def scalar_vega_dollars(
+    vega: float,
+    multiplier: float,
+    *,
+    vega_unit: Literal["per_unit_vol", "per_1pct_vol"] = "per_unit_vol",
+) -> float:
+    """Vega dollars per +1 vol point (+0.01 sigma), supporting raw or pre-scaled per-1% vega."""
+    scale = 0.01 if vega_unit == "per_unit_vol" else 1.0
+    return vega * scale * multiplier
 
 
 class PositionDollarGreeks(BaseModel):
