@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 import random
+from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import Decimal
 
@@ -16,8 +17,10 @@ from option_kernel import (
     Greeks,
     HarRvProvenanceStatus,
     HarRvStatus,
+    IvJumpEvent,
     IvSolution,
     IvSolveStatus,
+    JumpScanStatus,
     Measured,
     OhlcBar,
     OptionContract,
@@ -25,27 +28,45 @@ from option_kernel import (
     Position,
     PricingInputs,
     StrikeCallQuote,
+    VarianceDecompositionStatus,
     aggregate_portfolio_dollar_greeks,
+    bar_return_components,
     black_scholes_price,
     classify_lee_mykland_return,
+    close_to_close_volatility,
+    compute_raw_merton_pricing,
     compute_raw_secondary_greeks,
     compute_secondary_greeks,
+    compute_vanna,
     compute_variance_risk_premium,
+    compute_vomma,
     daily_realized_variance_from_closes,
+    decompose_realized_variance,
+    european_price_bounds,
+    ewma_volatility,
     extract_implied_distribution,
     forecast_har_rv_direct,
+    garman_klass_volatility,
     har_rv_forecast,
     lee_mykland_critical_value,
+    parkinson_volatility,
     price_american_crr,
     price_log_returns,
+    raw_iv_bound_violation,
+    reproject_delta_on_iv_jump,
     required_har_observations,
+    rogers_satchell_volatility,
     scalar_cash_delta_dollars,
     scalar_gamma_dollars,
     scalar_gamma_dollars_1pct,
     scalar_theta_dollars,
     scalar_vega_dollars,
+    simpson_integrate,
     solve_implied_volatility,
+    solve_raw_implied_volatility,
+    trim_bars_to_window,
     verify_har_rv_forward_projection,
+    yang_zhang_float_volatility,
     yang_zhang_volatility,
 )
 
@@ -494,3 +515,151 @@ def test_har_rv_direct_ols_projection_guards_and_provenance() -> None:
     )
     assert prov.status is HarRvProvenanceStatus.OK
     assert prov.max_orthogonality_cosine is not None and prov.max_orthogonality_cosine < 1e-8
+
+
+def test_raw_merton_pricing_and_raw_iv_solver_roundtrip_and_bounds() -> None:
+    snap = compute_raw_merton_pricing(
+        is_call=True,
+        spot=105.0,
+        strike=100.0,
+        time_to_expiry_years=0.25,
+        volatility=0.31,
+        risk_free_rate=0.04,
+        dividend_yield=0.025,
+    )
+    assert snap is not None
+    calls = 0
+
+    def _custom_price(sigma: float) -> float | None:
+        nonlocal calls
+        calls += 1
+        out = compute_raw_merton_pricing(
+            is_call=True,
+            spot=105.0,
+            strike=100.0,
+            time_to_expiry_years=0.25,
+            volatility=sigma,
+            risk_free_rate=0.04,
+            dividend_yield=0.025,
+        )
+        return out.price if out is not None else None
+
+    sol = solve_raw_implied_volatility(
+        is_call=True,
+        market_price=snap.price,
+        spot=105.0,
+        strike=100.0,
+        time_to_expiry_years=0.25,
+        risk_free_rate=0.04,
+        dividend_yield=0.025,
+        price_fn=_custom_price,
+    )
+    assert sol.converged is True and sol.value == pytest.approx(0.31, abs=1e-7)
+    assert calls <= 12
+
+    low, high = european_price_bounds(
+        is_call=True,
+        spot=105.0,
+        strike=100.0,
+        time_to_expiry_years=0.25,
+        risk_free_rate=0.04,
+        dividend_yield=0.025,
+    )
+    assert low > 0.0 and high > low
+    viol = raw_iv_bound_violation(
+        is_call=True,
+        market_price=low - 1.0,
+        spot=105.0,
+        strike=100.0,
+        time_to_expiry_years=0.25,
+        risk_free_rate=0.04,
+        dividend_yield=0.025,
+    )
+    assert (
+        viol is not None and viol[0] == "price_below_lower_bound" and viol[1] == pytest.approx(-1.0)
+    )
+    assert (
+        solve_raw_implied_volatility(
+            is_call=True,
+            market_price=0.0,
+            spot=105.0,
+            strike=100.0,
+            time_to_expiry_years=0.25,
+            risk_free_rate=0.04,
+        ).status
+        == "non_positive_price"
+    )
+
+
+def test_vanna_vomma_and_iv_jump_delta_reprojection() -> None:
+    @dataclass
+    class _Pos:
+        position_id: str
+        symbol: str
+        delta: float
+        vanna: float | None
+
+    vanna = compute_vanna(spot=100.0, strike=110.0, t_years=0.25, sigma=0.30, r=0.04)
+    vomma = compute_vomma(spot=100.0, strike=110.0, t_years=0.25, sigma=0.30, r=0.04)
+    raw = compute_raw_secondary_greeks(
+        is_call=True,
+        spot=100.0,
+        strike=110.0,
+        time_to_expiry_years=0.25,
+        volatility=0.30,
+        risk_free_rate=0.04,
+    )
+    assert raw.is_known and raw.value is not None
+    assert vanna == pytest.approx(raw.value.vanna)
+    assert vomma == pytest.approx(raw.value.volga)
+    with pytest.raises(ValueError):
+        compute_vanna(spot=0.0, strike=110.0, t_years=0.25, sigma=0.30)
+
+    ev = IvJumpEvent(symbol="SPY", iv_before=0.20, iv_after=0.25)
+    out = reproject_delta_on_iv_jump(
+        [_Pos("p1", "SPY", 0.4, 5.0), _Pos("p2", "QQQ", 0.2, 3.0)],
+        ev,
+    )
+    assert out[0].direction == "long_delta" and out[0].delta_shift == pytest.approx(0.25)
+    assert out[1].direction == "flat" and out[1].delta_shift == 0.0
+
+
+def test_float_ohlc_realized_vols_variance_decomposition_and_simpson() -> None:
+    @dataclass(frozen=True)
+    class _Bar:
+        open: float | None
+        high: float | None
+        low: float | None
+        close: float | None
+
+    rng = random.Random(7)
+    bars: list[_Bar] = []
+    close = 100.0
+    for idx in range(40):
+        gap = 0.06 if idx == 36 else rng.gauss(0.0, 0.004)
+        open_ = close * (1.0 + gap)
+        close = open_ * (1.0 + rng.gauss(0.0, 0.008))
+        high = max(open_, close) * 1.003
+        low = min(open_, close) * 0.997
+        bars.append(_Bar(open_, high, low, close))
+
+    trimmed = trim_bars_to_window(bars, 20)
+    assert len(trimmed) == 21
+    assert bar_return_components(trimmed[0], trimmed[1]) is not None
+    c2c = close_to_close_volatility(trimmed)
+    pk = parkinson_volatility(trimmed)
+    gk = garman_klass_volatility(trimmed)
+    rs = rogers_satchell_volatility(trimmed)
+    yz = yang_zhang_float_volatility(trimmed)
+    ew = ewma_volatility(trimmed)
+    assert all(x is not None and x > 0.0 for x in (c2c, pk, gk, rs, yz, ew))
+
+    decomp = decompose_realized_variance(bars, window_days=20)
+    assert decomp.status is VarianceDecompositionStatus.OK
+    assert decomp.jump_status is JumpScanStatus.OK
+    assert decomp.jump_days == 1
+    assert decomp.total_variance is not None and c2c is not None
+    assert math.sqrt(decomp.total_variance) == pytest.approx(c2c, rel=1e-12)
+    assert simpson_integrate(lambda x: x * x, 0.0, 1.0, nodes=21) == pytest.approx(
+        1.0 / 3.0, abs=1e-12
+    )

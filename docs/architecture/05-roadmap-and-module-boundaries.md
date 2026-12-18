@@ -90,6 +90,11 @@ To keep `option-kernel` permanently maintainable:
 - Optional extras (`option-kernel[alpaca]`, `[ibkr]`, `[openai]`) providing protocol-typed `AlpacaOptionsBrokerAdapter`, `IbkrOptionsBrokerAdapter`, and `OpenAISDKStructuredClient` with strict paper-first safety fences (`allow_live_trading=False`).
 - Automated PyPI OIDC Trusted Publishing (`.github/workflows/publish.yml`) and `CHANGELOG.md`.
 
-### v1.1 — High-Precision Greeks, Lee-Mykland Jumps & Direct-Projection OLS HAR-RV (Current)
+### v1.1 — High-Precision Greeks, Lee-Mykland Jumps & Direct-Projection OLS HAR-RV (Released)
 - Added `RawSecondaryGreeks` / `compute_raw_secondary_greeks` (full IEEE-754 precision consumed by `compute_secondary_greeks` and downstream math engines) plus shared `scalar_*_dollars` helpers (`core/greeks.py`).
 - Extracted Lee-Mykland (2008) bipower jump detection (`price_log_returns`, `bipower_scale`, `lee_mykland_critical_value`, `classify_lee_mykland_return`) and direct-projection OLS Corsi HAR-RV (`forecast_har_rv_direct`, `verify_har_rv_forward_projection`) with stationarity/no-clamp/orthogonality provenance guards (`core/volatility.py`).
+
+### v1.2 — Fast Merton IV Kernel, IV-Jump Reprojection & Multi-Estimator OHLC Realized Vol (Current)
+- Unified IEEE-754 Merton pricing & safeguarded IV inversion (`compute_raw_merton_pricing`, `european_price_bounds`, `raw_iv_bound_violation`, `solve_raw_implied_volatility`) shared across `core/pricing.py` and `core/iv_solver.py`.
+- Added `compute_vanna`, `compute_vomma`, `IvJumpEvent`, and `reproject_delta_on_iv_jump` (`core/greeks.py`).
+- Added pure-float OHLC realized-volatility estimators (`close_to_close`, `parkinson`, `garman_klass`, `rogers_satchell`, `yang_zhang_float_volatility`, `ewma`), exact overnight/intraday + covariance `decompose_realized_variance`, and `simpson_integrate` (`core/volatility.py`).

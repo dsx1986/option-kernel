@@ -2,6 +2,19 @@
 
 All notable changes to `option-kernel` are documented in this file.
 
+## [1.2.0] - 2026-12-18
+
+### Added
+- **`option_kernel.core.pricing`**:
+  - Extracted shared `norm_cdf`, `norm_pdf`, `merton_d1_d2`, `merton_rho_per_1pct`, `merton_vega_per_volatility`, `RawMertonPricing`, and `compute_raw_merton_pricing` (`black_scholes_price` now delegates cleanly to it without duplicating closed-form terms).
+- **`option_kernel.core.iv_solver`**:
+  - Shared `european_price_bounds`, `raw_iv_bound_violation`, `next_iv_probe`, `RawIvSolveStatus`, `RawIvSolution`, and safeguarded IEEE-754 float `solve_raw_implied_volatility` (accepting optional custom `price_fn` evaluators alongside zero-allocation Merton closed-form inversion).
+- **`option_kernel.core.greeks`**:
+  - Unified normal helpers onto `core.pricing`, added exception-raising convenience helpers `compute_vanna` and `compute_vomma` (backed by `compute_raw_secondary_greeks`), and extracted IV-jump delta reprojection primitives (`IvJumpEvent`, `VannaReprojectedDelta`, `VannaPositionLike`, `reproject_delta_on_iv_jump`).
+- **`option_kernel.core.volatility`**:
+  - Pure-float OHLC realized-volatility family (`OhlcBarLike`, `trim_bars_to_window`, `sample_variance`, `bar_return_components`, `close_to_close_volatility`, `parkinson_volatility`, `garman_klass_volatility`, `rogers_satchell_volatility`, `yang_zhang_float_volatility`, `ewma_volatility`).
+  - Exact overnight vs. intraday variance decomposition with Lee–Mykland jump scan (`VarianceDecompositionStatus`, `JumpScanStatus`, `VarianceDecomposition`, `decompose_realized_variance`) and composite Simpson quadrature (`simpson_integrate`).
+
 ## [1.1.0] - 2026-12-18
 
 ### Added
