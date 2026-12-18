@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "option-kernel"
-version = "0.2.0"
+version = "0.3.0"
 description = "Deterministic safety kernel, account-wide risk gate engine, and typed AI agent runtime for US equity options trading."
 readme = "README.md"
 license = { text = "AGPL-3.0-only" }

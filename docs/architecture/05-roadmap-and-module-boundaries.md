@@ -54,16 +54,15 @@ To keep `option-kernel` permanently maintainable:
 - `PositionGroup` intact vs. broken-leg classifier, `ThesisLineage`, and `ExecutorLeaseRegistry`.
 - Strict-schema `AgentContextPacket` / `AgentDecisionPacket` contracts and 4-stage `DecisionPipeline`.
 
-### v0.2 — Scenario Stress, Assignment Risk & Replay Harness (Current)
+### v0.2 — Scenario Stress, Assignment Risk & Replay Harness (Released)
 - Zero-dependency pure-Python Black-Scholes-Merton pricing & analytical Greeks (`core/pricing.py`).
 - Multi-underlying correlated spot / IV / time shock stress matrix (`core/stress.py`) integrated into `AccountRiskGate`.
 - Dividend & expiration early-assignment monitor (`core/assignment.py`) with explicit `CHECKED_CLEAR` vs. `UNCHECKED` vs. `RISK_DETECTED` coverage semantics.
 - Deterministic snapshot replay harness (`runtime/replay.py`) for regression testing.
 
-### v0.3 — Broker Adapter Protocol & Reconciliation Engine
-- Minimal async `BrokerAdapter` protocol (`submit_intent`, `cancel_order`, `fetch_account_snapshot`, `fetch_fills`).
-- Reference paper adapters for **Alpaca** and **IBKR** (optional extras).
-- Late-fill reconciliation state machine handling partial fills after cancel requests.
+### v0.3 — Broker Adapter Protocol & Reconciliation Engine (Current)
+- Late-fill, cancel-race, duplicate-fill, and missing-price `ReconciliationEngine` (`core/reconciliation.py`) with broker position drift detection.
+- Minimal `BrokerAdapter` protocol, zero-Docker `InMemoryPaperBroker`, and `ExecutionController` (`runtime/broker.py`) enforcing single-executor leases + idempotent submission.
 
 ### v0.4 — Shadow Ledger & Edge Attribution
 - Asynchronous Class E/F shadow ledger scoring net-of-cost strategy decisions against no-trade and naive directional baselines.

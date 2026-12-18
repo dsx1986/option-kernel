@@ -20,6 +20,16 @@ from option_kernel.core.lifecycle import (
     TradeHorizon,
 )
 from option_kernel.core.pricing import PricingInputs, PricingResult, black_scholes_price
+from option_kernel.core.reconciliation import (
+    BrokerOrderStatusUpdate,
+    FillEvent,
+    OrderState,
+    PositionDrift,
+    PositionDriftKind,
+    ReconciliationEngine,
+    ReconciliationResult,
+    TrackedOrder,
+)
 from option_kernel.core.risk import AccountRiskConfig, AccountRiskGate
 from option_kernel.core.stress import (
     STANDARD_STRESS_SCENARIOS,
@@ -44,6 +54,13 @@ from option_kernel.core.types import (
     Quote,
     TriState,
 )
+from option_kernel.runtime.broker import (
+    BrokerAdapter,
+    BrokerSubmissionReceipt,
+    ExecutionController,
+    ExecutionDispatchOutcome,
+    InMemoryPaperBroker,
+)
 from option_kernel.runtime.pipeline import DecisionPipeline, PipelineResult
 from option_kernel.runtime.replay import (
     ReplayFrame,
@@ -60,20 +77,27 @@ __all__ = [
     "AssignmentMonitorConfig",
     "AssignmentMonitorReport",
     "AssignmentRiskReason",
+    "BrokerAdapter",
+    "BrokerOrderStatusUpdate",
+    "BrokerSubmissionReceipt",
     "CoverageState",
     "DecisionPipeline",
     "DividendCalendarEntry",
     "EarlyAssignmentMonitor",
+    "ExecutionController",
+    "ExecutionDispatchOutcome",
     "ExecutionSafetyConfig",
     "ExecutionSafetyGate",
     "ExecutorLease",
     "ExecutorLeaseRegistry",
+    "FillEvent",
     "GateClass",
     "GateEngine",
     "GateOutcome",
     "GateVerdict",
     "Greeks",
     "InFlightOrder",
+    "InMemoryPaperBroker",
     "IntentPurpose",
     "LegSide",
     "Measured",
@@ -81,14 +105,19 @@ __all__ = [
     "OptionLeg",
     "OptionRight",
     "OrderIntent",
+    "OrderState",
     "PipelineResult",
     "Position",
     "PositionAssignmentAssessment",
+    "PositionDrift",
+    "PositionDriftKind",
     "PositionGroup",
     "PositionGroupStatus",
     "PricingInputs",
     "PricingResult",
     "Quote",
+    "ReconciliationEngine",
+    "ReconciliationResult",
     "ReplayFrame",
     "ReplayFrameOutcome",
     "ReplayHarness",
@@ -98,10 +127,11 @@ __all__ = [
     "ScenarioStressEngine",
     "StressEvaluationReport",
     "ThesisLineage",
+    "TrackedOrder",
     "TradeHorizon",
     "TriState",
     "UnderlyingMarketState",
     "black_scholes_price",
 ]
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
