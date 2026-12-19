@@ -187,12 +187,13 @@ Start with the v1 design documents in [`docs/architecture/`](docs/architecture/R
 3. [02 — Gate Taxonomy (A–G) & 4-Stage Pipeline](docs/architecture/02-gate-taxonomy-and-pipeline.md): Separating hard safety gates from data degradation, strategy, and audit.
 4. [03 — Lifecycle, Multi-Leg Truth & Reconciliation](docs/architecture/03-lifecycle-and-reconciliation.md): Thesis lineage, intact spread vs. broken-leg detection, late fills, and executor leases.
 5. [04 — Deterministic Kernel × LLM Boundary](docs/architecture/04-deterministic-kernel-and-llm-boundary.md): Strict schema contracts and deterministic provenance without regex guards.
-6. [05 — Roadmap & Module Boundaries](docs/architecture/05-roadmap-and-module-boundaries.md): Packaging boundaries and v0.1 → v2.2 milestones.
+6. [05 — Roadmap & Module Boundaries](docs/architecture/05-roadmap-and-module-boundaries.md): Packaging boundaries and v0.1 → v2.5 milestones.
 7. [06 — Institutional Options Math & Volatility](docs/architecture/06-institutional-options-math.md): Typed IV solver, CRR American discrete-dividend pricer, 9 higher-order Greeks, Dollar-Greeks, Breeden-Litzenberger & HAR-RV/VRP.
 8. [07 — Structures, Assignment Cascade & Capital Allocation](docs/architecture/07-structures-and-capital-allocation.md): Canonical multi-leg factory, horizon P&L valuation, BP cascade, loss latch & order-invariant CCA.
 9. [08 — Microstructure & Position Lifecycle](docs/architecture/08-microstructure-and-position-lifecycle.md): Spread-state classification, backward deadline ladders, implementation shortfall, triple-barrier lifecycle & forced-exit arbiter.
 10. [09 — Stochastic Vol, Surfaces & Portfolio Tail Risk](docs/architecture/09-stochastic-vol-and-portfolio-tail-risk.md): SVI, GARCH/EGARCH, Heston (1993) suite, VaR/CVaR/Bootstrap, spot jumps, inventory FSM & correlation networks.
 11. [10 — Spectral Risk, Non-Gaussian Tails, Cost Economics & Wheel](docs/architecture/10-spectral-risk-tail-analytics-and-wheel.md): Jacobi linalg, Marchenko–Pastur RMT, Ledoit–Wolf shrinkage, HRP, `k`-factor PCA, Cornish–Fisher/reverse stress/regime VaR, cost economics & Wheel projection (v2.0 → v2.2).
+12. [11 — CPCV, Conformal Prediction, Calibration & Hedge Evaluation](docs/architecture/11-cpcv-conformal-calibration-and-hedge-eval.md): Purged CPCV, PBO, typed Sharpe units/PSR/MinTRL, Mondrian conformal & Brier decomposition, delta-hedging policy sweeps & vol forecast verification (v2.3 → v2.5).
 
 ---
 
@@ -218,7 +219,10 @@ Start with the v1 design documents in [`docs/architecture/`](docs/architecture/R
 - **v1.9 (Released):** Intraday spot-jump severity trigger (`core/spot_jump.py`), pure post-assignment inventory FSM (`core/inventory_fsm.py`), average-linkage correlation-distance clustering (`core/clustering.py`), and zero-`networkx` MST / Brandes betweenness / closeness / synchronous shock-diffusion contagion risk (`core/correlation_network.py`).
 - **v2.0 (Released):** Pure-Python Jacobi eigendecomposition (`core/linalg.py`), spectral-entropy `K_eff` vs. iterated Marchenko–Pastur RMT (`core/effective_trials.py`), Ledoit–Wolf (2004) shrinkage (`core/covariance.py`), HRP recursive bisection (`core/hrp.py`), and two-stage PCA `k`-factor correlation model (`core/factor_correlation.py`).
 - **v2.1 (Released):** Cornish–Fisher expansion (`core/cornish_fisher.py`), path-aware drawdown (`core/drawdown.py`), symbol-relative severity & reverse stress testing (`core/tail_risk.py`), and volatility-regime-conditional VaR/CVaR (`core/var_regime_tail.py`).
-- **v2.2 (Current):** Shortfall / breakeven / elasticity cost economics (`core/cost_economics.py`) and inventory-aware read-only Wheel lifecycle projection (`core/wheel_lifecycle.py`).
+- **v2.2 (Released):** Shortfall / breakeven / elasticity cost economics (`core/cost_economics.py`) and inventory-aware read-only Wheel lifecycle projection (`core/wheel_lifecycle.py`).
+- **v2.3 (Current):** Purged & embargoed CPCV (`core/cpcv.py`) and typed Sharpe units, provenance, PBO, MinTRL, autocorrelation-corrected PSR & unit-safe DSR (`core/sharpe_evidence.py`).
+- **v2.4 (Planned):** Finite-sample split/Mondrian conformal prediction & sizing (`core/conformal.py`) and Murphy Brier decomposition & reliability curves (`core/calibration.py`).
+- **v2.5 (Planned):** Delta-hedging policy evaluator & sweeps (`core/hedge_eval.py`) and Patton QLIKE/MSE, Mincer–Zarnowitz & Diebold–Mariano vol forecast verification (`core/vol_forecast.py`).
 
 ---
 

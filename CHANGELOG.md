@@ -2,6 +2,13 @@
 
 All notable changes to `option-kernel` are documented in this file.
 
+## [2.3.0] - 2026-12-19
+
+### Added
+- **`option_kernel.core.cpcv`**: Contiguous time-block partitioning, per-group inclusive-span label purging & asymmetric embargo reporting pre-purge `leaked_count`, deterministic `C(N, k)` CPCV split generation, and bijective backtest path assembly (`partition_contiguous`, `count_label_leakage`, `purge_train_indices`, `path_count`, `build_cpcv_plan`, `assemble_paths`).
+- **`option_kernel.core.sharpe_evidence`**: Typed native-unit `SharpeObservation` (`native_sharpe`, `annualized_sharpe`, `excess_kurtosis_from_raw`), `EvidenceProvenance` (`TrialCountSource`, `VarianceTrialsSource`), Bartlett-kernel Newey-West HAC (`newey_west_standard_error`), `BAILEY_2014` & autocorrelation-corrected `LOPEZ_DE_PRADO_2025` Sharpe variance with tabulated `VARIANCE_RESCALING_FACTORS`, CSCV `compute_pbo`, `minimum_track_record_length`, `probabilistic_sharpe`/`probabilistic_sharpe_from_series`, and unit-safe `deflated_sharpe_observed` reusing `core.pricing.norm_cdf`, `core.statistics`, and `core.tail_risk.THRESHOLD_SOURCE_DEFAULT`.
+- **`docs/architecture/11-cpcv-conformal-calibration-and-hedge-eval.md`**: Architecture spec covering the `v2.3` → `v2.5` releases.
+
 ## [2.2.0] - 2026-12-18
 
 ### Added
