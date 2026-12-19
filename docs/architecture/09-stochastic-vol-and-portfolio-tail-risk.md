@@ -21,7 +21,7 @@ Beyond BSM, CRR American trees, and higher-order Greeks (`06-institutional-optio
 
 ---
 
-## 2. Heston (1993) Stochastic Volatility Suite (`v1.5`, In Progress)
+## 2. Heston (1993) Stochastic Volatility Suite (`v1.5`, Released)
 
 Heston complements (never replaces) the fast BSM/CRR pricing hot path by providing an independent stochastic-volatility cross-check:
 
@@ -32,16 +32,16 @@ Heston complements (never replaces) the fast BSM/CRR pricing hot path by providi
 
 ---
 
-## 3. Portfolio Greek Exposures, VaR/CVaR & Backtesting (`v1.5`, In Progress)
+## 3. Portfolio Tail Validation, DSR & Execution Economics (`v1.6` – `v1.7`, Released)
 
-- **`core/portfolio_greeks.py`:** Aggregates per-contract position payloads into per-underlying dollar Greeks (`delta`, `gamma`, `vega`) and daily return volatility (`sigma_annual / sqrt(252)`), weighted by `|vega$|` with explicit fallback provenance (`POSITION_IMPLIED_VOLATILITY_MEAN`) and per-symbol `ExposureSkipReason` — never inventing a default vol for missing positions.
-- **`core/var_engine.py`:** Parametric (normal), historical, and Cornish-Fisher skewness/kurtosis-adjusted Value-at-Risk (VaR) and Conditional VaR / Expected Shortfall (CVaR), strictly preserving unknown coverage states when data is insufficient.
-- **`core/var_bootstrap.py`:** Deterministic seeded block-bootstrap confidence intervals for VaR and CVaR preserving short-horizon serial dependence.
-- **`core/var_backtest.py`:** Kupiec Proportion-of-Failures (POF) unconditional coverage test and Christoffersen Markov independence + conditional coverage likelihood-ratio tests for realized VaR exceedances.
+- **`core/statistics.py` (`v1.6`):** Acklam+Halley `normal_ppf`, overflow-safe moments, `welch_z`, and Bailey–López de Prado Deflated Sharpe Ratio (`deflated_sharpe_ratio`).
+- **`core/tail_validation.py` (`v1.6`):** Kupiec POF and Christoffersen Markov independence/conditional-coverage tests (`coverage_report`, `chi_square_survival`) plus Fissler–Ziegel `FZ0` and Tail-GAN `S_quant` jointly elicitable `(VaR, ES)` scoring & ranking.
+- **`core/hedging_bands.py` (`v1.6`):** Whalley–Wilmott (1997) asymptotic no-transaction delta-hedging bands with unit-bearing fields and typed refusals.
+- **`core/fill_probability.py` (`v1.7`):** Unregularized IRLS logistic MLE with singular-Fisher refusal and Peduzzi `EPV >= 10` diagnostics.
+- **`core/tca.py` (`v1.7`):** Square-root market impact requiring `measured:` / `stated:` provenance plus split-invariant `TimestampParticipationLedger`.
+- **`core/overnight_gap.py` (`v1.7`):** Overnight-gap vs. diffusive intraday Variance Risk Premium decomposition with strict per-symbol provenance.
 
----
+## 4. Planned Next Frontier (`v1.8+`)
 
-## 4. Planned Institutional Pillars (`v1.6` – `v1.7`)
-
-- **`v1.6` Optimal Hedging, Correlation & Wheel FSM:** Asymptotic Whalley–Wilmott / Leland no-transaction hedging bands (`core/hedging_bands.py`), factor/correlation-network tail concentration (`core/correlation.py`), intraday spot-jump detector (`core/spot_jump.py`), and deterministic CSP → Assignment → Covered Call → Exit wheel state machine (`core/wheel_lifecycle.py`).
-- **`v1.7` Statistical Rigor, TCA & Execution Dynamics:** Bailey–López de Prado PSR/DSR (`core/statistics.py`), square-root market impact / shortfall / breakeven TCA (`core/tca.py`), pure-Python logistic MLE fill-probability calibration (`core/fill_probability.py`), and overnight gap variance (`core/overnight_gap.py`).
+- **`core/portfolio_greeks.py`, `core/var_engine.py`, `core/var_bootstrap.py`:** Vega-weighted per-underlying exposures, delta-gamma & stationary-bootstrap VaR/CVaR, and Euler risk contributions.
+- **`core/correlation.py`, `core/spot_jump.py`, `core/wheel_lifecycle.py`:** Factor/correlation-network tail concentration, intraday spot-jump detector, and deterministic CSP → Assignment Ack → Covered Call → Exit Wheel FSM.

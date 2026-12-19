@@ -86,6 +86,13 @@ from option_kernel.core.early_exercise import (
     evaluate_early_exercise_probability,
 )
 from option_kernel.core.execution import ExecutionSafetyConfig, ExecutionSafetyGate
+from option_kernel.core.fill_probability import (
+    MIN_EVENTS_PER_VARIABLE,
+    FitDiagnostics,
+    LogisticFit,
+    fit_logistic,
+    sigmoid,
+)
 from option_kernel.core.gates import (
     GateClass,
     GateEngine,
@@ -220,6 +227,15 @@ from option_kernel.core.microstructure import (
     evaluate_liquidity_envelope,
     schedule_backward_limit_ladder,
 )
+from option_kernel.core.overnight_gap import (
+    PREMIUM_NOT_SUPPLIED,
+    SHARE_MAX,
+    SHARE_MIN,
+    SHARE_VARIANCE_BASIS,
+    GapAdjustedPremium,
+    GapAdjustedPremiumStatus,
+    gap_adjusted_premium,
+)
 from option_kernel.core.pricing import (
     PricingInputs,
     PricingResult,
@@ -329,6 +345,16 @@ from option_kernel.core.tail_validation import (
     required_observations,
     tail_gan_s_quant_term,
 )
+from option_kernel.core.tca import (
+    CALIBRATED_ETA_PREFIX,
+    STATED_ETA_PREFIX,
+    ImpactResult,
+    ImpactStatus,
+    ParticipationResult,
+    TimestampParticipationLedger,
+    option_participation,
+    square_root_impact,
+)
 from option_kernel.core.types import (
     AccountSnapshot,
     Greeks,
@@ -437,6 +463,7 @@ from option_kernel.runtime.shadow_ledger import (
 )
 
 __all__ = [
+    "CALIBRATED_ETA_PREFIX",
     "DEFAULT_CONTRACT_MULTIPLIER",
     "DEFAULT_EWMA_LAMBDA",
     "DEFAULT_FALLBACK_RATE",
@@ -458,16 +485,22 @@ __all__ = [
     "MAX_TAIL_CONFIDENCE_LEVEL",
     "MIN_BIPOWER_OBSERVATIONS",
     "MIN_COVERAGE_OBSERVATIONS",
+    "MIN_EVENTS_PER_VARIABLE",
     "MIN_JOINT_SCORE_OBSERVATIONS",
     "MIN_SOURCE_FLOOR",
     "MIN_TAIL_CONFIDENCE_LEVEL",
+    "PREMIUM_NOT_SUPPLIED",
     "REASON_BOUNDARY",
     "REASON_FALLBACK_FORMULA",
     "REASON_INVALID_INPUT",
     "REASON_UNAVAILABLE",
     "REGULAR_CLOSE_ET",
     "SAFE_SQUARE_MAGNITUDE",
+    "SHARE_MAX",
+    "SHARE_MIN",
+    "SHARE_VARIANCE_BASIS",
     "STANDARD_STRESS_SCENARIOS",
+    "STATED_ETA_PREFIX",
     "STATIONARITY_CEILING",
     "AccountRiskConfig",
     "AccountRiskGate",
@@ -541,6 +574,9 @@ __all__ = [
     "ExitSignalKind",
     "FellerStatus",
     "FillEvent",
+    "FitDiagnostics",
+    "GapAdjustedPremium",
+    "GapAdjustedPremiumStatus",
     "GarchConfig",
     "GarchVolatility",
     "GateClass",
@@ -572,6 +608,8 @@ __all__ = [
     "HorizonPnlCell",
     "HorizonValuationMatrix",
     "IbkrOptionsBrokerAdapter",
+    "ImpactResult",
+    "ImpactStatus",
     "ImplementationShortfallInput",
     "ImplementationShortfallReport",
     "ImpliedDistributionPoint",
@@ -598,6 +636,7 @@ __all__ = [
     "LiquidityEnvelopeConfig",
     "LiquidityEnvelopeResult",
     "LiquidityRegimeDelta",
+    "LogisticFit",
     "Measured",
     "NoTransactionBand",
     "NoTransactionBandStatus",
@@ -613,6 +652,7 @@ __all__ = [
     "OptionStructure",
     "OrderIntent",
     "OrderState",
+    "ParticipationResult",
     "PipelineResult",
     "PortfolioDollarGreeks",
     "Position",
@@ -667,6 +707,7 @@ __all__ = [
     "StructuredOutputClient",
     "TailSide",
     "ThesisLineage",
+    "TimestampParticipationLedger",
     "TrackedOrder",
     "TradeHorizon",
     "TriState",
@@ -739,9 +780,11 @@ __all__ = [
     "ewma_volatility",
     "extract_implied_distribution",
     "fit_har_rv_ols",
+    "fit_logistic",
     "forecast_har_rv_direct",
     "format_occ_option_symbol",
     "fz0_term",
+    "gap_adjusted_premium",
     "garch_persistence_is_solver_pinned",
     "garch_shock_half_life_days",
     "garman_klass_volatility",
@@ -766,6 +809,7 @@ __all__ = [
     "norm_cdf",
     "norm_pdf",
     "normal_ppf",
+    "option_participation",
     "parkinson_volatility",
     "parse_occ_option_symbol",
     "position_drift_kind",
@@ -790,9 +834,11 @@ __all__ = [
     "scalar_theta_dollars",
     "scalar_vega_dollars",
     "schedule_backward_limit_ladder",
+    "sigmoid",
     "simpson_integrate",
     "solve_implied_volatility",
     "solve_raw_implied_volatility",
+    "square_root_impact",
     "svi_density_g",
     "symmetric_return_buckets",
     "tail_gan_s_quant_term",
@@ -806,4 +852,4 @@ __all__ = [
     "yang_zhang_volatility",
 ]
 
-__version__ = "1.6.0"
+__version__ = "1.7.0"

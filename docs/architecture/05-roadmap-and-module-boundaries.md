@@ -116,18 +116,21 @@ To keep `option-kernel` permanently maintainable:
 
 To ensure `option-kernel` reflects full institutional quantitative depth rather than thin textbook wrappers, the next three zero-SciPy/zero-NumPy-mandatory releases extract battle-tested engines directly under the **Extract → Release → Backfeed → Retire** contract:
 
-### v1.5 — Stochastic Volatility (Heston) & Portfolio Tail-Risk / VaR Engine (In Progress)
-- **Heston (1993) / Albrecher (2006) "Little Trap" Suite (`core/heston.py`, `core/heston_calibration.py`, `core/heston_residual.py`, `core/heston_simulation.py`):** Stabilized characteristic-function semi-analytic European pricer, Newton BSM IV inversion, bounded surface calibrator with Feller diagnostics, Heston-vs-SVI-vs-Market bps residual validator, and stochastic-vol path simulator.
-- **Portfolio Tail-Risk & Backtest Suite (`core/portfolio_greeks.py`, `core/var_engine.py`, `core/var_bootstrap.py`, `core/var_backtest.py`):** Vega-weighted per-underlying Greek exposure aggregation with explicit skip reasons; parametric, historical, and Cornish-Fisher VaR/CVaR (Expected Shortfall); block-bootstrap confidence bands; Kupiec POF and Christoffersen independence/conditional-coverage backtests.
+### v1.5 — Stochastic Volatility (Heston 1993 / Albrecher 2006) Suite (Released)
+- **Heston Suite (`core/heston.py`, `core/heston_calibration.py`, `core/heston_residual.py`, `core/heston_simulation.py`):** Stabilized characteristic-function semi-analytic European pricer, Newton BSM IV inversion, bounded Nelder-Mead surface calibrator with Feller diagnostics, Heston-vs-SVI-vs-Market bps residual validator, and full-truncation Euler stochastic-vol path simulator.
 
-### v1.6 — Asymptotic Optimal Hedging, Correlation Networks & Wheel Lifecycle (Planned)
-- **No-Transaction-Band Hedging (`core/hedging_bands.py`, `core/hedging.py`):** Whalley–Wilmott / Leland asymptotic no-transaction bands, inaction cost-variance diagnostics, delta/gamma/vega rebalancing cost models.
-- **Factor, Correlation-Network & Jump Risk (`core/correlation.py`, `core/spot_jump.py`):** Factor residual screening, correlation-network concentration risk, intraday spot-jump detector.
-- **Wheel Lifecycle Projection (`core/wheel_lifecycle.py`):** Deterministic CSP → Assignment Ack → Covered Call → Exit state machine with explicit eligibility provenance.
+### v1.6 — Statistical Rigor (DSR), Tail Backtesting/FZ0 & Optimal Hedging Bands (Released)
+- **Overfitting-Resistant Evaluation (`core/statistics.py`):** Acklam+Halley `normal_ppf`, overflow-safe sample moments, `welch_z`, and Bailey–López de Prado Deflated Sharpe Ratio (DSR).
+- **Tail Backtesting & Joint Elicitable Scoring (`core/tail_validation.py`):** Kupiec POF, Christoffersen Markov independence/conditional coverage, Fissler–Ziegel `FZ0`, and Tail-GAN `S_quant` ranking.
+- **No-Transaction-Band Hedging (`core/hedging_bands.py`):** Whalley–Wilmott (1997) asymptotic no-transaction bands with unit-bearing fields and typed refusals on missing/zero gamma or cost.
 
-### v1.7 — Statistical Rigor (DSR/PSR), TCA & Empirical Fill Calibration (Planned)
-- **Overfitting-Resistant Evaluation (`core/statistics.py`):** Bailey & López de Prado Probabilistic Sharpe Ratio (PSR) and Deflated Sharpe Ratio (DSR).
-- **Transaction Cost Analysis (`core/tca.py`):** Market impact, implementation shortfall decomposition, spread elasticity, and friction breakeven curves.
-- **Execution & Gap Dynamics (`core/fill_probability.py`, `core/overnight_gap.py`):** Pure-Python logistic MLE fill-probability calibration and overnight gap jump-variance modeling.
+### v1.7 — Fill-Probability MLE, Market-Impact TCA & Overnight Gap VRP (Current)
+- **Fill-Probability Calibration (`core/fill_probability.py`):** Unregularized IRLS logistic MLE with singular-Fisher refusal and Peduzzi minority-class EPV diagnostics.
+- **Transaction Cost Analysis (`core/tca.py`):** Square-root market impact requiring `measured:` / `stated:` provenance plus split-invariant `TimestampParticipationLedger`.
+- **Gap-Adjusted VRP (`core/overnight_gap.py`):** Exact variance-space separation of unhedgeable overnight gap variance from intraday diffusive variance without default share fallbacks.
+
+### v1.8+ — Next Institutional Frontier (Planned)
+- **Portfolio VaR, Bootstrap & Factor/Correlation Networks (`core/portfolio_greeks.py`, `core/var_engine.py`, `core/correlation.py`, `core/spot_jump.py`):** Vega-weighted exposures, delta-gamma & stationary-bootstrap VaR/CVaR, Euler risk contributions, factor/correlation-network concentration, and spot-jump detection.
+- **Wheel Lifecycle FSM (`core/wheel_lifecycle.py`):** Deterministic CSP → Assignment Ack → Covered Call → Exit projection with explicit eligibility provenance.
 
 Every release keeps `option_kernel.core` strictly pure-Python + `pydantic` (zero mandatory Docker/broker/LLM/SciPy deps), sanitized of any private accounts/tickers/internal RCAs, and paired with immediate downstream backfeed and deletion of duplicated local math.
