@@ -2,6 +2,13 @@
 
 All notable changes to `option-kernel` are documented in this file.
 
+## [2.7.0] - 2026-12-19
+
+### Added
+- **`option_kernel.core.labeling`**: Half-open return-occupancy `LabelInterval`, generic value-path `triple_barrier_label` (sigma or fractional widths, gap fills, stop-first tie breaking, `j+1` trailing stops, `strategy > symbol > default` partial-override `BarrierPolicy`), O(n + T) per-entity `build_concurrency`/`compute_uniqueness`/`effective_sample_size`, `sample_weights`/`time_decay`/`combine_weights` w/ Kish ESS, `sequential_bootstrap`/`uniform_bootstrap`, `meta_labels`/`bet_sizes`, and overlap-discounted `observation_from_labeled_returns` reusing `core.sharpe_evidence`, `core.statistics`, and `core.tail_risk.THRESHOLD_SOURCE_DEFAULT`.
+- **`option_kernel.core.sampling`**: Symmetric CUSUM event filter (`cusum_events`, `sigma_threshold`, `absolute_threshold`) resetting only the firing accumulator, `information_concentration`, and equalized-budget `compare_sampling` reusing `core.statistics`.
+- **`option_kernel.core.label_quality`**: Label episode persistence & flicker diagnostics (`run_lengths`, `label_persistence`) plus circular-shift rotation-null `label_resolution` and `eta_squared` reusing `core.statistics`.
+
 ## [2.6.0] - 2026-12-19
 
 ### Added
