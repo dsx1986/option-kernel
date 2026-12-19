@@ -2,6 +2,13 @@
 
 All notable changes to `option-kernel` are documented in this file.
 
+## [1.6.0] - 2026-12-18
+
+### Added
+- **`option_kernel.core.statistics`**: Acklam+Halley-refined `normal_ppf` (reusing `core.pricing.{norm_cdf, norm_pdf}`), linear `quantile`, overflow-safe `all_squarable`, `sample_mean`, `sample_variance`, `sample_skewness`, `sample_excess_kurtosis`, `welch_z`, and Bailey–López de Prado `deflated_sharpe_ratio` (DSR/PSR probability).
+- **`option_kernel.core.tail_validation`**: Kupiec POF + Christoffersen Markov independence & conditional-coverage backtest (`coverage_report`, `chi_square_survival`) plus Fissler–Ziegel 0-homogeneous `FZ0` and Tail-GAN `S_quant` jointly elicitable `(VaR, ES)` scoring and cross-method ranking (`joint_var_es_score`, `joint_var_es_score_total`, `rank_joint_var_es_scores`).
+- **`option_kernel.core.hedging_bands`**: Whalley & Wilmott (1997) asymptotic no-transaction delta-hedging band (`whalley_wilmott_band`, `cost_rate_from_round_trip_dollars`, `compare_to_flat_band`) with unit-bearing fields and typed refusals on missing/zero gamma or cost.
+
 ## [1.5.0] - 2026-12-18
 
 ### Added
