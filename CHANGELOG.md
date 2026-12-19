@@ -2,6 +2,12 @@
 
 All notable changes to `option-kernel` are documented in this file.
 
+## [2.8.0] - 2026-12-19
+
+### Added
+- **`option_kernel.core.multiplicity`**: Full-family monotone Benjamini-Hochberg FDR adjustment (`benjamini_hochberg`) and Paleologo (2024) Rademacher Anti-Serum (`normalize_column_norms`, `massart_upper_bound`, `rademacher_complexity`, `ras_sharpe_adjustment`, `ras_ic_adjustment` with `kappa_exceeded` provenance) reusing `core.sharpe_evidence` and `core.tail_risk.THRESHOLD_SOURCE_DEFAULT`.
+- **`option_kernel.core.online_monitoring`**: Two-window Welch mean-shift detector w/ cooldown (`scan_mean_shift`, `mean_shift_false_alarm_rate`), DDM error-rate detector exposing `reset_on_drift` & rolling `window` (`scan_error_rate`, `error_rate_false_alarm_rate`), technical-vs-decay shortfall attribution w/ exact hypergeometric producer concentration & implausibility signatures (`attribute_shortfall`, `hypergeometric_upper_tail`, `implausibility_signature`), signed lead/lag profiling (`lag_profile`), and key-joined `paired_residuals` reusing `core.statistics`.
+
 ## [2.7.0] - 2026-12-19
 
 ### Added

@@ -6,7 +6,7 @@ Waves 18–20 (`v2.6` → `v2.8`) add the **non-stationarity, event-labeling, mu
 
 1. **Stationarity, fractional differentiation & time-varying stability (`v2.6`, Wave 18)** — fixed-width fractional differencing (`d*` memory/stationarity curve), Augmented Dickey–Fuller (ADF) with attributed MacKinnon critical values, Phillips–Shi–Yu supremum ADF (SADF) with exact-config null simulation, Brown–Durbin–Evans CUSUM-of-squares (with the `sqrt(n/2)` Brownian-bridge variance scaling), Recursive Least Squares (RLS) with optional forgetting, CUSUM of recursive residuals with size simulator, and dual level+dispersion parameter-break scanning.
 2. **Triple-barrier event labeling, uniqueness weighting, CUSUM sampling & label quality (`v2.7`, Wave 19)** — half-open/inclusive label intervals, asymmetric triple-barrier labeling with explicit provenance, interval concurrency & average-uniqueness weights, sequential bootstrap sampling, meta-labeling, symmetric CUSUM event filtering, sampling concentration diagnostics, and label persistence/resolution horizon diagnostics.
-3. **Multiple-testing control & online change detection (`v2.8`, Wave 20)** — Bonferroni/Holm/Benjamini–Hochberg adjustments, Rademacher complexity bounds for strategy-family generalization, and online sequential monitoring (mean shift, error-rate drift, attribution, lag sensitivity, and paired comparison).
+3. **Multiple-testing control & online change detection (`v2.8`, Wave 20)** — Benjamini–Hochberg monotone q-values, Rademacher Anti-Serum (RAS) complexity & Sharpe/IC lower bounds, and online sequential monitoring (Welch mean-shift, DDM error rate w/ explicit reset/window controls, hypergeometric technical-vs-decay shortfall attribution, signed lead/lag profiling, and key-joined paired residuals).
 
 ---
 
@@ -39,8 +39,8 @@ Waves 18–20 (`v2.6` → `v2.8`) add the **non-stationarity, event-labeling, mu
 
 | Module | Responsibility | Key Invariants |
 |---|---|---|
-| `core/multiplicity.py` | Family-wise error rate (`Bonferroni`, `Holm`) and FDR (`Benjamini–Hochberg`) adjustments plus empirical Rademacher complexity bounds | Never silently drops unadjusted p-values; reports both raw and adjusted thresholds with trial-count provenance |
-| `core/online_monitoring.py` | Online sequential drift monitoring: mean-shift detection, binary error-rate alarms, drift attribution, lag sensitivity, and paired online model comparison | Separates insufficient-sample refusal from "no drift detected"; zero hidden window clamping |
+| `core/multiplicity.py` | Full-family Benjamini–Hochberg FDR q-values plus Paleologo (2024) Rademacher Anti-Serum complexity & Sharpe/IC lower bounds | Never drops unadjusted p-values; reports data-snooping vs. estimation-error terms separately and tags `kappa_exceeded` in provenance |
+| `core/online_monitoring.py` | Welch two-window mean-shift detector, DDM error-rate detector (`reset_on_drift`/`window`), hypergeometric shortfall attribution + implausibility signatures, signed lead/lag profiling, and key-joined paired residuals | Separates insufficient-sample refusal from "no drift detected"; keeps `UNATTRIBUTABLE` when fingerprints are unknown; joins predictions and outcomes strictly by observation key |
 
 **Dependency flow:**
 `core.sharpe_evidence` + `core.statistics` → `core.multiplicity`, `core.online_monitoring`.
