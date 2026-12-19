@@ -129,13 +129,17 @@ To ensure `option-kernel` reflects full institutional quantitative depth rather 
 - **Transaction Cost Analysis (`core/tca.py`):** Square-root market impact requiring `measured:` / `stated:` provenance plus split-invariant `TimestampParticipationLedger`.
 - **Gap-Adjusted VRP (`core/overnight_gap.py`):** Exact variance-space separation of unhedgeable overnight gap variance from intraday diffusive variance without default share fallbacks.
 
-### v1.8 — Aligned Returns, Stationary Bootstrap, Portfolio VaR & Euler Risk Contributions (Current)
+### v1.8 — Aligned Returns, Stationary Bootstrap, Portfolio VaR & Euler Risk Contributions (Released)
 - **Calendar-Aligned Returns & Coverage (`core/returns.py`):** Common-calendar log-return intersection reporting `coverage` and `dropped_dates` with mandatory `min_observations`.
 - **Stationary Bootstrap & Reality Check (`core/bootstrap.py`):** Politis & Romano (1994) circular-wraparound block resampling and White's Reality Check (2000) reusing `core.statistics`.
 - **Bootstrap & Parametric VaR/CVaR (`core/var_bootstrap.py`, `core/var_engine.py`, `core/portfolio_greeks.py`):** Delta-normal, delta-gamma, and stationary-bootstrap VaR/CVaR, signed Euler variance contributions, and `|vega$|`-weighted per-underlying exposure aggregation reusing `core.statistics.normal_ppf` and `core.pricing.norm_pdf`.
 
-### v1.9+ — Next Institutional Frontier (Planned)
-- **Factor/Correlation Networks & Spot Jump (`core/correlation.py`, `core/spot_jump.py`):** Factor & correlation-network concentration risk and intraday spot-jump detection.
-- **Wheel Lifecycle FSM (`core/wheel_lifecycle.py`):** Deterministic CSP → Assignment Ack → Covered Call → Exit projection with explicit eligibility provenance.
+### v1.9 — Spot-Jump Triggers, Post-Assignment Inventory FSM & Correlation Networks (Current)
+- **Intraday Spot-Jump Trigger (`core/spot_jump.py`):** Monotonic `warn <= strong <= critical` severity bands and single-boolean batch `should_recompute_stress` gating.
+- **Post-Assignment Inventory FSM (`core/inventory_fsm.py`):** Pure delivery/ack/escalation/exit/auto-merge transition table enforcing terminal states without DB or broker I/O.
+- **Correlation Clustering & Contagion Networks (`core/clustering.py`, `core/correlation_network.py`):** Average-linkage HRP leaf ordering, Prim MST, degree/Brandes-betweenness/Wasserman-Faust-closeness centrality, and bounded synchronous shock diffusion.
+
+### Future Candidates (v2.0+)
+- **Factor Correlation & Wheel Projection:** Ledoit-Wolf shrinkage + Jacobi eigendecomposition factor reconstruction and read-only CSP → Assignment Ack → Covered Call → Exit Wheel plan projection.
 
 Every release keeps `option_kernel.core` strictly pure-Python + `pydantic` (zero mandatory Docker/broker/LLM/SciPy deps), sanitized of any private accounts/tickers/internal RCAs, and paired with immediate downstream backfeed and deletion of duplicated local math.
