@@ -2,6 +2,12 @@
 
 All notable changes to `option-kernel` are documented in this file.
 
+## [2.4.0] - 2026-12-19
+
+### Added
+- **`option_kernel.core.conformal`**: Exact split-conformal quantile (`ceil((n + 1)(1 - alpha))`, returning `+inf` when uncertifiable), difficulty-normalized nonconformity scores, Wilson score empirical/conditional coverage diagnostics, Mondrian group-conditional calibration with pooled fallback, and inverse-width position sizing with actionability floor (`nonconformity_scores`, `conformal_quantile`, `prediction_interval`, `wilson_interval`, `measure_coverage`, `measure_conditional_coverage`, `calibrate_by_group`, `size_from_interval`, `median_half_width`).
+- **`option_kernel.core.calibration`**: Murphy (1973) Brier score decomposition (`Brier = Reliability - Resolution + Uncertainty` with explicit grid residual) and count-weighted reliability curve / ECE / direction diagnostics (`brier_decomposition`, `reliability_curve`, `sample_fault`).
+
 ## [2.3.0] - 2026-12-19
 
 ### Added

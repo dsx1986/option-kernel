@@ -220,8 +220,8 @@ Start with the v1 design documents in [`docs/architecture/`](docs/architecture/R
 - **v2.0 (Released):** Pure-Python Jacobi eigendecomposition (`core/linalg.py`), spectral-entropy `K_eff` vs. iterated Marchenko–Pastur RMT (`core/effective_trials.py`), Ledoit–Wolf (2004) shrinkage (`core/covariance.py`), HRP recursive bisection (`core/hrp.py`), and two-stage PCA `k`-factor correlation model (`core/factor_correlation.py`).
 - **v2.1 (Released):** Cornish–Fisher expansion (`core/cornish_fisher.py`), path-aware drawdown (`core/drawdown.py`), symbol-relative severity & reverse stress testing (`core/tail_risk.py`), and volatility-regime-conditional VaR/CVaR (`core/var_regime_tail.py`).
 - **v2.2 (Released):** Shortfall / breakeven / elasticity cost economics (`core/cost_economics.py`) and inventory-aware read-only Wheel lifecycle projection (`core/wheel_lifecycle.py`).
-- **v2.3 (Current):** Purged & embargoed CPCV (`core/cpcv.py`) and typed Sharpe units, provenance, PBO, MinTRL, autocorrelation-corrected PSR & unit-safe DSR (`core/sharpe_evidence.py`).
-- **v2.4 (Planned):** Finite-sample split/Mondrian conformal prediction & sizing (`core/conformal.py`) and Murphy Brier decomposition & reliability curves (`core/calibration.py`).
+- **v2.3 (Released):** Purged & embargoed CPCV (`core/cpcv.py`) and typed Sharpe units, provenance, PBO, MinTRL, autocorrelation-corrected PSR & unit-safe DSR (`core/sharpe_evidence.py`).
+- **v2.4 (Current):** Finite-sample split/Mondrian conformal prediction & sizing (`core/conformal.py`) and Murphy Brier decomposition & reliability curves (`core/calibration.py`).
 - **v2.5 (Planned):** Delta-hedging policy evaluator & sweeps (`core/hedge_eval.py`) and Patton QLIKE/MSE, Mincer–Zarnowitz & Diebold–Mariano vol forecast verification (`core/vol_forecast.py`).
 
 ---
