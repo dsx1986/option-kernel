@@ -2,6 +2,14 @@
 
 All notable changes to `option-kernel` are documented in this file.
 
+## [1.4.0] - 2026-12-18
+
+### Added
+- **`option_kernel.core.rate_curve`**: Pure-function linear yield-curve interpolation with flat edge clamping, duplicate/invalid knot handling, and typed provenance (`RateCurveSource`, `RateCurveKnot`, `RateCurveInterpolation`, `compute_rate_curve_interpolation`).
+- **`option_kernel.core.early_exercise`**: Boundary-distance early-exercise probability estimator reusing `OptionRight` with explicit fallback provenance (`EarlyExerciseSource`, `EarlyExerciseInput`, `EarlyExerciseProbability`, `evaluate_early_exercise_probability`).
+- **`option_kernel.core.svi`**: Gatheral raw SVI total-variance calibration with variance-scaled tolerance, Gatheral-Jacquier butterfly factor `g(k)`, `relative_rmse` fit quality separation, and Simpson-integrated risk-neutral return-bucket distributions reusing `simpson_integrate` (`SVIConfig`, `SVICalibration`, `ReturnBucket`, `ImpliedOutcomeDistribution`, `evaluate_svi`, `svi_density_g`, `calibrate_svi`, `implied_density`, `implied_outcome_distribution`, `symmetric_return_buckets`).
+- **`option_kernel.core.conditional_vol`**: Pure-Python GARCH(1,1) and EGARCH(1,1) coordinate-descent MLE estimators with shock half-life provenance, solver lattice-pinning diagnostics, and martingale path generators (`GarchConfig`, `GarchVolatility`, `EgarchConfig`, `EgarchVolatility`, `compute_garch_volatility`, `garch_shock_half_life_days`, `garch_persistence_is_solver_pinned`, `generate_garch_paths`, `compute_egarch_volatility`, `generate_egarch_paths`).
+
 ## [1.3.0] - 2026-12-18
 
 - Added scalar and optional array CRR pricing, exercise boundaries and relative bump Greeks. Preserved missing vanna in IV-jump projections.
