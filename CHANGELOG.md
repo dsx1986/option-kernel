@@ -2,6 +2,13 @@
 
 All notable changes to `option-kernel` are documented in this file.
 
+## [1.7.0] - 2026-12-18
+
+### Added
+- **`option_kernel.core.fill_probability`**: Unregularized Newton-Raphson (IRLS) logistic MLE with explicit singular-Fisher detection, Peduzzi minority-class events-per-variable floor (`EPV >= 10`), standard errors, z-scores, and McFadden R² (`fit_logistic`, `sigmoid`, `LogisticFit`, `FitDiagnostics`).
+- **`option_kernel.core.tca`**: Square-root market impact model (`Impact = sigma * eta * sqrt(Q/V)`) requiring `measured:` / `stated:` provenance, paired with split-invariant `TimestampParticipationLedger` telescoping clip participation to match undivided order impact (`option_participation`, `square_root_impact`, `TimestampParticipationLedger`).
+- **`option_kernel.core.overnight_gap`**: Overnight-gap vs. diffusive intraday Variance Risk Premium decomposition with strict per-symbol provenance and zero default share fallback (`gap_adjusted_premium`, `GapAdjustedPremium`, `GapAdjustedPremiumStatus`, `PREMIUM_NOT_SUPPLIED`).
+
 ## [1.6.0] - 2026-12-18
 
 ### Added
