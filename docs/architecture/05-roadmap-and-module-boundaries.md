@@ -139,7 +139,12 @@ To ensure `option-kernel` reflects full institutional quantitative depth rather 
 - **Post-Assignment Inventory FSM (`core/inventory_fsm.py`):** Pure delivery/ack/escalation/exit/auto-merge transition table enforcing terminal states without DB or broker I/O.
 - **Correlation Clustering & Contagion Networks (`core/clustering.py`, `core/correlation_network.py`):** Average-linkage HRP leaf ordering, Prim MST, degree/Brandes-betweenness/Wasserman-Faust-closeness centrality, and bounded synchronous shock diffusion.
 
-### Future Candidates (v2.0+)
-- **Factor Correlation & Wheel Projection:** Ledoit-Wolf shrinkage + Jacobi eigendecomposition factor reconstruction and read-only CSP → Assignment Ack → Covered Call → Exit Wheel plan projection.
+### v2.0 → v2.2 — Institutional Spectral Risk, Non-Gaussian Tails, Cost Economics & Wheel (Planned)
+
+See [`10-spectral-risk-tail-analytics-and-wheel.md`](10-spectral-risk-tail-analytics-and-wheel.md) for invariants and acyclic dependency boundaries:
+
+- **v2.0 (Wave 12, Current) — Spectral Risk, Shrinkage & HRP:** Pure-Python Jacobi symmetric eigendecomposition (`core/linalg.py`), spectral-entropy `K_eff` vs. iterated Marchenko–Pastur RMT factor count (`core/effective_trials.py`), Ledoit–Wolf (2004) constant-correlation shrinkage (`core/covariance.py`), HRP recursive bisection reusing `core/clustering.py` (`core/hrp.py`), and two-stage PCA `k`-factor correlation model with residual screen (`core/factor_correlation.py`).
+- **v2.1 (Wave 13) — Non-Gaussian Tails & Regime-Conditional VaR:** Cornish–Fisher four-moment expansion with monotonicity refusal (`core/cornish_fisher.py`), drawdown / tail-severity / reverse stress testing (`core/tail_risk.py`), and volatility-regime-conditional VaR/CVaR decomposition (`core/var_regime_tail.py`, retiring private `_Book`/helper re-exports downstream).
+- **v2.2 (Wave 14) — Cost Economics & Wheel Lifecycle:** Implementation shortfall attribution, breakeven cost thresholds, and elasticity (`core/cost_economics.py`), plus inventory-aware eligibility and read-only CSP → Assignment Ack → Covered Call → Exit Wheel lifecycle projection reusing `core/inventory_fsm.py` (`core/wheel_lifecycle.py`).
 
 Every release keeps `option_kernel.core` strictly pure-Python + `pydantic` (zero mandatory Docker/broker/LLM/SciPy deps), sanitized of any private accounts/tickers/internal RCAs, and paired with immediate downstream backfeed and deletion of duplicated local math.

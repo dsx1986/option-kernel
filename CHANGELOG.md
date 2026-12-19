@@ -2,6 +2,16 @@
 
 All notable changes to `option-kernel` are documented in this file.
 
+## [2.0.0] - 2026-12-18
+
+### Added
+- **`option_kernel.core.linalg`**: Pure-Python Pearson `correlation_matrix`, cyclic Jacobi `symmetric_eigendecomposition`/`symmetric_eigenvalues`, partial-pivot Gauss-Jordan `solve_with_inverse_diagonal`/`invert_matrix`, `ordinary_least_squares`, scale-invariant standardized `ridge_regression`, and `coefficient_of_determination`.
+- **`option_kernel.core.effective_trials`**: Deliberately separated spectral-entropy effective independent trial count (`effective_number_of_trials` / `K_eff`) and iterated Marchenko-Pastur RMT factor count (`marchenko_pastur_signal_factors`, `marchenko_pastur_edge`).
+- **`option_kernel.core.covariance`**: Analytic Ledoit-Wolf (2004) constant-correlation shrinkage estimator reporting `shrinkage_intensity`, `sample_matrix`, spectrum, and MP signal count (`shrink_correlation`, `ShrunkCorrelation`, `CorrelationStatus`).
+- **`option_kernel.core.hrp`**: Canonical López de Prado (2016) Hierarchical Risk Parity recursive bisection reusing `core.clustering.build_correlation_tree` (`hrp_weights`, `HrpAllocation`, `HrpStatus`).
+- **`option_kernel.core.factor_correlation`**: Two-stage point-in-time PCA `k`-factor correlation model with Ledoit-Wolf shrinkage, Marchenko-Pastur truncation, SHA-256 content hash, split-half eigenvector cosine stability, PSD check, and intermediate matrices for residual screening (`Eigenportfolio`, `FactorCorrelationFit`, `FactorCorrelationStatus`, `fit_factor_correlation`, `unavailable_factor_correlation_fit`).
+- **`docs/architecture/10-spectral-risk-tail-analytics-and-wheel.md`**: Architecture spec covering the `v2.0` → `v2.2` releases.
+
 ## [1.9.0] - 2026-12-18
 
 ### Added
