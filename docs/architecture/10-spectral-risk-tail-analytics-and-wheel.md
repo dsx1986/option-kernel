@@ -23,17 +23,18 @@ Beyond stochastic volatility, bootstrap VaR, and correlation networks (`09-stoch
 
 ---
 
-## 2. Non-Gaussian Tails, Reverse Stress & Regime-Conditional VaR (`v2.1`, Current)
+## 2. Non-Gaussian Tails, Reverse Stress & Regime-Conditional VaR (`v2.1`, Released)
 
 | Module | Source Responsibility | Key Invariants |
 |---|---|---|
 | `core/cornish_fisher.py` | Four-moment Cornish–Fisher quantile expansion | Explicitly detects and refuses non-monotonic tail inversions instead of returning inverted VaR |
-| `core/tail_risk.py` | Drawdown profiles, tail severity classification, and reverse stress testing | Distinguishes realized path severity from scenario breach thresholds; zero silent zero-coercion |
+| `core/drawdown.py` | Pathwise drawdown depth, peak-to-trough, recovery, and underwater share | Reports `is_recovered` and open underwater length explicitly; never collapses non-recovery to a numeric sentinel |
+| `core/tail_risk.py` | Symbol-relative tail severity classification, sigma-anchored shocks, and reverse stress testing | Distinguishes realized path severity from scenario breach thresholds; zero silent zero-coercion |
 | `core/var_regime_tail.py` | Volatility-regime-conditional VaR/CVaR & breach-rate split (`CALM` / `NORMAL` / `STRESSED`) | Reuses `core.var_bootstrap` publicly; **retires downstream private `_Book` / `_tail` imports** |
 
 ---
 
-## 3. Cost Economics & Inventory-Aware Wheel Lifecycle (`v2.2`, Planned)
+## 3. Cost Economics & Inventory-Aware Wheel Lifecycle (`v2.2`, Current)
 
 | Module | Source Responsibility | Key Invariants |
 |---|---|---|

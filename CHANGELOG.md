@@ -2,6 +2,12 @@
 
 All notable changes to `option-kernel` are documented in this file.
 
+## [2.2.0] - 2026-12-18
+
+### Added
+- **`option_kernel.core.cost_economics`**: Perold-style implementation shortfall decomposition with ULP residual proof (`implementation_shortfall`, `ImplementationShortfall`, `ShortfallSide`, `ShortfallStatus`), break-even turnover / defined-risk win rate / signal-decay cost-cliff curves (`break_even_turnover`, `break_even_win_rate`, `cost_cliff_curve`, `BreakEvenStatus`), and option elasticity spread profiling (`option_elasticity`, `elasticity_profile`, `OptionElasticity`, `ElasticityProfile`, `ElasticityStatus`), reusing `core.hedging_bands.DEFAULT_CONTRACT_MULTIPLIER`, `core.statistics.quantile`, and `core.tail_risk.THRESHOLD_SOURCE_DEFAULT`.
+- **`option_kernel.core.wheel_lifecycle`**: Inventory-aware strategy family eligibility (`evaluate_inventory_aware_family_eligibility`, `EquityInventorySnapshot`, `InventoryEligibilityThresholds`, `InventoryFamilyEligibility`, `InventoryFamilyEligibilityBundle`, `InventoryFamilyKind`, `EquityInventoryReader`) and read-only CSP -> Assignment Ack -> Covered Call -> Exit Wheel lifecycle projection reusing `core.inventory_fsm.InventoryFsmState` (`WheelLifecycleStage`, `WheelLifecycleAction`, `WheelLifecycleContext`, `WheelLifecyclePlan`, `derive_wheel_lifecycle_plan`, `wheel_lifecycle_context_from_payload`).
+
 ## [2.1.0] - 2026-12-18
 
 ### Added
