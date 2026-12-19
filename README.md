@@ -225,8 +225,8 @@ Start with the v1 design documents in [`docs/architecture/`](docs/architecture/R
 - **v2.4 (Released):** Finite-sample split/Mondrian conformal prediction & sizing (`core/conformal.py`) and Murphy Brier decomposition & reliability curves (`core/calibration.py`).
 - **v2.5 (Released):** Delta-hedging policy evaluator, three-point friction P&L, CVaR/inaction & split-sample band sweeps (`core/hedge_eval.py`) and Patton QLIKE/MSE, Mincer–Zarnowitz & Diebold–Mariano vol forecast verification (`core/vol_forecast.py`).
 - **v2.6 (Released):** Fractional differentiation, ADF/SADF/CUSUM² (`core/stationarity.py`), and RLS + dual level/dispersion parameter-break scan (`core/timevarying.py`).
-- **v2.7 (Current):** Triple-barrier labeling, uniqueness weights, sequential bootstrap & meta-labeling (`core/labeling.py`), CUSUM event sampling (`core/sampling.py`), and label persistence/resolution (`core/label_quality.py`).
-- **v2.8 (Planned):** Bonferroni/Holm/BH & Rademacher complexity (`core/multiplicity.py`) and online drift monitors (`core/online_monitoring.py`).
+- **v2.7 (Released):** Triple-barrier labeling, uniqueness weights, sequential bootstrap & meta-labeling (`core/labeling.py`), CUSUM event sampling (`core/sampling.py`), and label persistence/resolution (`core/label_quality.py`).
+- **v2.8 (Current):** Benjamini–Hochberg FDR & Rademacher Anti-Serum (`core/multiplicity.py`) and online drift monitors — mean shift, DDM error rate, attribution, lag & paired residuals (`core/online_monitoring.py`).
 
 ---
 
