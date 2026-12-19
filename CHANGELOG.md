@@ -2,6 +2,15 @@
 
 All notable changes to `option-kernel` are documented in this file.
 
+## [1.8.0] - 2026-12-18
+
+### Added
+- **`option_kernel.core.returns`**: Multi-asset calendar-intersected log-return alignment reporting union coverage and dropped dates with mandatory `min_observations` (`align_log_returns`, `AlignedReturns`, `ReturnsStatus`).
+- **`option_kernel.core.bootstrap`**: Politis & Romano (1994) stationary bootstrap with circular wraparound and White's Reality Check (2000) reusing `core.statistics.{quantile, sample_mean}` (`stationary_bootstrap_indices`, `default_block_size`, `whites_reality_check`, `RealityCheckResult`, `RealityCheckStatus`).
+- **`option_kernel.core.var_bootstrap`**: Row-wise stationary-bootstrap delta-gamma VaR/CVaR preserving cross-sectional co-movement and multi-session log compounding via `math.expm1` (`ReturnPanel`, `BootstrapVarResult`, `BootstrapVarStatus`, `return_panel_from_prices`, `bootstrap_portfolio_var`).
+- **`option_kernel.core.var_engine`**: Parametric `delta_normal`, `delta_gamma`, and `historical_bootstrap` VaR/CVaR engine plus signed Euler percentage variance risk contributions, reusing `core.statistics.normal_ppf` and `core.pricing.norm_pdf` (`PortfolioGreekExposure`, `VarConfig`, `VarResult`, `VarStatus`, `VarMethod`, `compute_parametric_var`, `risk_contributions`).
+- **`option_kernel.core.portfolio_greeks`**: Broker-neutral per-underlying exposure aggregator weighting annualized implied volatilities by `|vega$|` with explicit vol provenance and skip reasons (`PositionGreekSample`, `DailyVolSource`, `ExposureSkipReason`, `PortfolioGreekExposureBuild`, `aggregate_portfolio_greek_exposures`).
+
 ## [1.7.0] - 2026-12-18
 
 ### Added
