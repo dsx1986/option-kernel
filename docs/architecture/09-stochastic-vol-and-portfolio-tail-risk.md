@@ -1,4 +1,4 @@
-# 09 — Stochastic Volatility, Surface Calibration & Portfolio Tail Risk (v1.4 → v1.8)
+# 09 — Stochastic Volatility, Surface Calibration & Portfolio Tail Risk (v1.4 → v1.9)
 
 Beyond BSM, CRR American trees, and higher-order Greeks (`06-institutional-options-math.md`), institutional options desks require parametric arbitrage-checked vol surfaces, conditional variance models, stochastic-volatility cross-validation, rigorous portfolio tail-risk attribution, and statistically defensible backtests. Every module below runs in **pure Python + `pydantic`** with zero mandatory SciPy, NumPy, or Docker dependencies.
 
@@ -41,7 +41,7 @@ Heston complements (never replaces) the fast BSM/CRR pricing hot path by providi
 - **`core/tca.py` (`v1.7`):** Square-root market impact requiring `measured:` / `stated:` provenance plus split-invariant `TimestampParticipationLedger`.
 - **`core/overnight_gap.py` (`v1.7`):** Overnight-gap vs. diffusive intraday Variance Risk Premium decomposition with strict per-symbol provenance.
 
-## 4. Portfolio Exposures, Stationary Bootstrap & VaR Engine (`v1.8`, Current)
+## 4. Portfolio Exposures, Stationary Bootstrap & VaR Engine (`v1.8`, Released)
 
 - **`core/returns.py`:** Calendar-intersected multi-asset log returns reporting union coverage and dropped dates, requiring explicit `min_observations`.
 - **`core/bootstrap.py`:** Politis & Romano (1994) geometric-block stationary bootstrap with circular wraparound and White's Reality Check (2000) add-one corrected p-values.
@@ -49,6 +49,9 @@ Heston complements (never replaces) the fast BSM/CRR pricing hot path by providi
 - **`core/var_engine.py`:** `delta_normal`, `delta_gamma`, and `historical_bootstrap` VaR/CVaR plus signed Euler percentage variance contributions, reusing `core.statistics.normal_ppf` and `core.pricing.norm_pdf`.
 - **`core/portfolio_greeks.py`:** Broker-neutral per-underlying exposure aggregation weighting annualized implied volatilities by `|vega$|` with explicit `DailyVolSource` provenance and `ExposureSkipReason`.
 
-## 5. Planned Next Frontier (`v1.9+`)
+## 5. Spot-Jump Triggers, Post-Assignment Inventory FSM & Correlation Networks (`v1.9`, Current)
 
-- **`core/correlation.py`, `core/spot_jump.py`, `core/wheel_lifecycle.py`:** Factor/correlation-network tail concentration, intraday spot-jump detector, and deterministic CSP → Assignment Ack → Covered Call → Exit Wheel FSM.
+- **`core/spot_jump.py`:** Pure intraday spot-jump severity ladder (`warn <= strong <= critical`) and batch `should_recompute_stress` gating.
+- **`core/inventory_fsm.py`:** Pure post-assignment delivery → ack → escalation timeout / exit / auto-merge finite-state machine enforcing terminal states.
+- **`core/clustering.py`:** Average-linkage correlation-distance hierarchy (`sqrt(0.5 * (1 - rho))`), HRP quasi-diagonal leaf ordering, and count-based tree cuts.
+- **`core/correlation_network.py`:** Zero-`networkx` Prim MST, degree, Brandes hop-unweighted betweenness, Wasserman-Faust closeness, bounded synchronous shock diffusion, and dollar-delta contagion pricing.

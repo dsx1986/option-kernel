@@ -2,6 +2,14 @@
 
 All notable changes to `option-kernel` are documented in this file.
 
+## [1.9.0] - 2026-12-18
+
+### Added
+- **`option_kernel.core.spot_jump`**: Pure-function intraday spot-jump severity classifier and batch `should_recompute_stress` trigger (`SpotPriceSample`, `SpotJumpThresholds`, `SpotJumpResult`, `SpotJumpBatchResult`, `evaluate_intraday_spot_jump`, `evaluate_intraday_spot_jump_batch`).
+- **`option_kernel.core.inventory_fsm`**: Pure post-assignment inventory finite-state machine enforcing explicit delivery/ack/escalation/exit/auto-merge transitions and terminal states (`InventoryFsmState`, `InventoryFsmEvent`, `InventoryFsmTransition`, `allowed_transitions`, `validate_transition`, `apply_transition`, `is_escalated`, `is_auto_merge_due`).
+- **`option_kernel.core.clustering`**: Pure-Python average-linkage hierarchical clustering over `sqrt(0.5 * (1 - rho))` correlation distance with HRP quasi-diagonal leaf ordering and count-based cuts (`ClusteringStatus`, `Merge`, `CorrelationTree`, `correlation_distance`, `build_correlation_tree`).
+- **`option_kernel.core.correlation_network`**: Zero-`networkx` Prim minimum spanning tree, degree, Brandes hop-unweighted betweenness, Wasserman-Faust closeness, bounded synchronous shock diffusion, and dollar-delta contagion pricing (`NetworkEdge`, `DiffusionParams`, `ShockDiffusion`, `ContagionReading`, `CorrelationNetworkReading`, `minimum_spanning_tree`, `betweenness_centrality`, `closeness_centrality`, `shock_diffusion`, `price_contagion`, `book_correlation_network`).
+
 ## [1.8.0] - 2026-12-18
 
 ### Added
