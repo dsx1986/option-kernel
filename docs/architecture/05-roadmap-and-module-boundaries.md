@@ -124,13 +124,18 @@ To ensure `option-kernel` reflects full institutional quantitative depth rather 
 - **Tail Backtesting & Joint Elicitable Scoring (`core/tail_validation.py`):** Kupiec POF, Christoffersen Markov independence/conditional coverage, Fissler–Ziegel `FZ0`, and Tail-GAN `S_quant` ranking.
 - **No-Transaction-Band Hedging (`core/hedging_bands.py`):** Whalley–Wilmott (1997) asymptotic no-transaction bands with unit-bearing fields and typed refusals on missing/zero gamma or cost.
 
-### v1.7 — Fill-Probability MLE, Market-Impact TCA & Overnight Gap VRP (Current)
+### v1.7 — Fill-Probability MLE, Market-Impact TCA & Overnight Gap VRP (Released)
 - **Fill-Probability Calibration (`core/fill_probability.py`):** Unregularized IRLS logistic MLE with singular-Fisher refusal and Peduzzi minority-class EPV diagnostics.
 - **Transaction Cost Analysis (`core/tca.py`):** Square-root market impact requiring `measured:` / `stated:` provenance plus split-invariant `TimestampParticipationLedger`.
 - **Gap-Adjusted VRP (`core/overnight_gap.py`):** Exact variance-space separation of unhedgeable overnight gap variance from intraday diffusive variance without default share fallbacks.
 
-### v1.8+ — Next Institutional Frontier (Planned)
-- **Portfolio VaR, Bootstrap & Factor/Correlation Networks (`core/portfolio_greeks.py`, `core/var_engine.py`, `core/correlation.py`, `core/spot_jump.py`):** Vega-weighted exposures, delta-gamma & stationary-bootstrap VaR/CVaR, Euler risk contributions, factor/correlation-network concentration, and spot-jump detection.
+### v1.8 — Aligned Returns, Stationary Bootstrap, Portfolio VaR & Euler Risk Contributions (Current)
+- **Calendar-Aligned Returns & Coverage (`core/returns.py`):** Common-calendar log-return intersection reporting `coverage` and `dropped_dates` with mandatory `min_observations`.
+- **Stationary Bootstrap & Reality Check (`core/bootstrap.py`):** Politis & Romano (1994) circular-wraparound block resampling and White's Reality Check (2000) reusing `core.statistics`.
+- **Bootstrap & Parametric VaR/CVaR (`core/var_bootstrap.py`, `core/var_engine.py`, `core/portfolio_greeks.py`):** Delta-normal, delta-gamma, and stationary-bootstrap VaR/CVaR, signed Euler variance contributions, and `|vega$|`-weighted per-underlying exposure aggregation reusing `core.statistics.normal_ppf` and `core.pricing.norm_pdf`.
+
+### v1.9+ — Next Institutional Frontier (Planned)
+- **Factor/Correlation Networks & Spot Jump (`core/correlation.py`, `core/spot_jump.py`):** Factor & correlation-network concentration risk and intraday spot-jump detection.
 - **Wheel Lifecycle FSM (`core/wheel_lifecycle.py`):** Deterministic CSP → Assignment Ack → Covered Call → Exit projection with explicit eligibility provenance.
 
 Every release keeps `option_kernel.core` strictly pure-Python + `pydantic` (zero mandatory Docker/broker/LLM/SciPy deps), sanitized of any private accounts/tickers/internal RCAs, and paired with immediate downstream backfeed and deletion of duplicated local math.
