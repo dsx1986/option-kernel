@@ -427,6 +427,12 @@ def bootstrap_portfolio_var(
     )
 
 
+ResolvedBook = _Book
+panel_is_sane = _panel_is_sane
+resolve_book = _resolve_book
+row_pnl_series = _row_pnl_series
+empirical_var_cvar = _tail
+
 __all__ = [
     "DEFAULT_BOOTSTRAP_SEED",
     "EMPTY_RETURN_PANEL",
@@ -434,7 +440,12 @@ __all__ = [
     "BootstrapVarResult",
     "BootstrapVarStatus",
     "GreekLeg",
+    "ResolvedBook",
     "ReturnPanel",
     "bootstrap_portfolio_var",
+    "empirical_var_cvar",
+    "panel_is_sane",
+    "resolve_book",
     "return_panel_from_prices",
+    "row_pnl_series",
 ]

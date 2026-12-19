@@ -2,6 +2,14 @@
 
 All notable changes to `option-kernel` are documented in this file.
 
+## [2.1.0] - 2026-12-18
+
+### Added
+- **`option_kernel.core.cornish_fisher`**: Four-moment Cornish-Fisher tail quantile expansion with strict monotonicity check on `[-3.5, 3.5]` and `NON_MONOTONE_EXPANSION` refusal (`cornish_fisher_z`, `expansion_is_monotone`, `tail_quantiles`, `CornishFisherResult`, `TailMethod`, `TailStatus`).
+- **`option_kernel.core.drawdown`**: Path-aware drawdown analytics measuring depth, peak-to-trough, trough-to-recovery, `is_recovered`, current underwater run, and underwater share (`drawdown_path`, `DrawdownPath`, `DrawdownStatus`).
+- **`option_kernel.core.tail_risk`**: Symbol-relative scenario severity, sigma-anchored shock inversion, and monotone-verified reverse stress bisection reusing `core.tail_validation.TailSide` (`SeverityPolicy`, `SeverityThresholds`, `ScenarioSeverity`, `scenario_severity`, `sigma_anchored_scenario`, `reverse_stress`, `ReverseStressResult`, `ReverseStatus`).
+- **`option_kernel.core.var_regime_tail`**: Point-in-time volatility-regime-conditional VaR/CVaR and breach-coverage decomposition (`calm` / `normal` / `stressed` terciles vs. `pooled`) reusing `core.var_bootstrap`, `core.statistics`, and `core.tail_validation.coverage_report` (`RegimeTailPolicy`, `RegimeConditionalTailResult`, `compute_regime_conditional_tail`, `daily_bar_closes`, `return_panel_from_daily_bars`).
+
 ## [2.0.0] - 2026-12-18
 
 ### Added

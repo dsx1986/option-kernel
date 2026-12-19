@@ -93,6 +93,27 @@ class CoverageReport:
             return None
         return self.observed_rate / self.nominal_rate
 
+    def to_payload(self) -> dict[str, object]:
+        def _opt(val: float | None) -> float | None:
+            return None if val is None or not math.isfinite(val) else float(val)
+
+        return {
+            "status": str(self.status),
+            "nominal_rate": float(self.nominal_rate),
+            "observed_rate": _opt(self.observed_rate),
+            "rate_ratio": _opt(self.rate_ratio),
+            "n_observations": int(self.n_observations),
+            "n_breaches": int(self.n_breaches),
+            "kupiec_statistic": _opt(self.kupiec_statistic),
+            "kupiec_p_value": _opt(self.kupiec_p_value),
+            "independence_statistic": _opt(self.independence_statistic),
+            "independence_p_value": _opt(self.independence_p_value),
+            "conditional_p_value": _opt(self.conditional_p_value),
+            "transition_counts": [int(value) for value in self.transition_counts],
+            "longest_breach_run": int(self.longest_breach_run),
+            "n_breach_runs": int(self.n_breach_runs),
+        }
+
 
 def _kupiec_statistic(*, n: int, breaches: int, nominal: float) -> float | None:
     if breaches <= 0 or breaches >= n:

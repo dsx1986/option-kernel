@@ -8,7 +8,7 @@ Beyond stochastic volatility, bootstrap VaR, and correlation networks (`09-stoch
 
 ---
 
-## 1. Spectral Risk, Shrinkage & HRP Allocation (`v2.0`, Current)
+## 1. Spectral Risk, Shrinkage & HRP Allocation (`v2.0`, Released)
 
 | Module | Source Responsibility | Key Invariants |
 |---|---|---|
@@ -23,7 +23,7 @@ Beyond stochastic volatility, bootstrap VaR, and correlation networks (`09-stoch
 
 ---
 
-## 2. Non-Gaussian Tails, Reverse Stress & Regime-Conditional VaR (`v2.1`, Planned)
+## 2. Non-Gaussian Tails, Reverse Stress & Regime-Conditional VaR (`v2.1`, Current)
 
 | Module | Source Responsibility | Key Invariants |
 |---|---|---|
@@ -46,4 +46,4 @@ Beyond stochastic volatility, bootstrap VaR, and correlation networks (`09-stoch
 
 - Every module stays pure Python + `pydantic`, zero `os.getenv`, zero broker/DB/LLM imports, zero `Any`.
 - Every extraction is sanitized (no internal tickers, dates, accounts, DB table names, or internal RCA prose).
-- After each GitHub Release (`v2.0.0`, `v2.1.0`, `v2.2.0`), downstream `TradingAgents` immediately pins the immutable release wheel, replaces local duplicates with thin `StatusCarrier` / telemetry adapters, and retires the duplicated math/state code once parity tests and `pre-commit` pass.
+- After each GitHub Release (`v2.0.0`, `v2.1.0`, `v2.2.0`), downstream consumers pin the immutable release wheel, replace local duplicates with thin status / telemetry adapters, and retire the duplicated math/state code once parity tests pass.
