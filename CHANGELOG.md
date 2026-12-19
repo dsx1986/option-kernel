@@ -2,6 +2,12 @@
 
 All notable changes to `option-kernel` are documented in this file.
 
+## [2.5.0] - 2026-12-19
+
+### Added
+- **`option_kernel.core.hedge_eval`**: Delta-hedging policy evaluation harness with provenance-tagged `HedgePathSet` (`observed_paths`, `simulate_gbm_paths`), three-point proportional friction P&L (`hedged_short_call_pnl`), common-target policies (`never_hedge`, `delta_hedge`, `banded_hedge` with hysteresis + critical retrigger + `latched_steps`, `single_threshold_hedge`), empirical VaR/CVaR + Rockafellar-Uryasev `oce_cvar` + paired-bootstrap `compare_cvar`, implied no-trade `inaction_profile`, and split-sample best-of-N `band_sweep` reusing `core.pricing.norm_cdf` and `core.statistics.quantile`.
+- **`option_kernel.core.vol_forecast`**: Volatility forecast verification with strictly forward realized variance & Andersen-Bollerslev `variance_r2_ceiling`, Patton (2011) robust variance losses (`QLIKE`, `MSE_VARIANCE`) vs. `MSE_VOLATILITY`, Mincer-Zarnowitz unbiasedness & reaction slope with HAC standard errors (`assess_calibration`), and Harvey-Leybourne-Newbold-adjusted Diebold-Mariano comparison (`compare_forecasts`), reusing `core.linalg.ordinary_least_squares`, `core.sharpe_evidence.newey_west_standard_error`, and `core.statistics.{all_squarable, sample_mean}`.
+
 ## [2.4.0] - 2026-12-19
 
 ### Added

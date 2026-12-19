@@ -26,7 +26,7 @@ Waves 15–17 (`v2.3` → `v2.5`) close the **statistical verification & options
 
 | Module | Responsibility | Key Invariants |
 |---|---|---|
-| `core/conformal.py` | Split conformal finite-sample prediction intervals, empirical coverage diagnostics, Mondrian group-conditional conformal quantiles, and break-even-aware conformal sizing | Uses `ceil((n + 1)(1 - alpha)) / n` finite-sample rank; explicitly flags under-covered subgroups rather than hiding them in pooled coverage; composes directly with `core.cost_economics.break_even_win_rate` |
+| `core/conformal.py` | Split conformal finite-sample prediction intervals, empirical coverage diagnostics, Mondrian group-conditional conformal quantiles, and break-even-aware conformal sizing | Uses `ceil((n + 1)(1 - alpha))` finite-sample rank (returning `+inf` when uncertifiable); explicitly flags under-covered subgroups rather than hiding them in pooled coverage; floor composable with `core.cost_economics.break_even_win_rate` |
 | `core/calibration.py` | Murphy Brier score decomposition (`reliability`, `resolution`, `uncertainty`) and equal-width/quantile reliability curve binning + ECE | Preserves exact identity `Brier = Reliability - Resolution + Uncertainty`; refuses non-probability inputs outside `[0, 1]` |
 
 **Dependency flow:**
@@ -38,11 +38,11 @@ Waves 15–17 (`v2.3` → `v2.5`) close the **statistical verification & options
 
 | Module | Responsibility | Key Invariants |
 |---|---|---|
-| `core/hedge_eval.py` | Discrete delta-hedged P&L attribution, hedging policy abstractions (unhedged, periodic, fixed-band, Whalley–Wilmott), hedged tail risk, inaction cost, and policy parameter sweeps | Reuses `core.hedging_bands` and `core.tail_risk` / `core.statistics`; explicitly separates transaction friction from gamma/theta replication error |
-| `core/vol_forecast.py` | Realized-variance proxy quality, Patton (2011) robust vol loss (`QLIKE`, `MSE`), Mincer–Zarnowitz unbiasedness regression, and Diebold–Mariano forecast comparison | Reuses `core.linalg.ordinary_least_squares` and `core.statistics`; refuses non-positive variance inputs in `QLIKE` instead of clamping silently |
+| `core/hedge_eval.py` | Provenance-tagged `HedgePathSet` (observed vs. GBM), three-point proportional friction short-call P&L, delta-hedging policies (`never_hedge`, `delta_hedge`, hysteresis `banded_hedge` w/ critical retrigger & `latched_steps`, `single_threshold_hedge`), empirical VaR/CVaR + Rockafellar–Uryasev `oce_cvar` + paired-bootstrap `compare_cvar`, implied no-trade `inaction_profile`, and split-sample `band_sweep` | Reuses `core.pricing.norm_cdf` and `core.statistics.quantile` (pairs with `core.hedging_bands.whalley_wilmott_band` for band sizing); charges open, rebalance, and expiry liquidation friction separately; gates `recommended_band` on split-sample out-of-sample survival |
+| `core/vol_forecast.py` | Strictly forward realized-variance proxy & Andersen–Bollerslev `variance_r2_ceiling`, Patton (2011) robust variance loss (`QLIKE`, `MSE_VARIANCE`) vs. `MSE_VOLATILITY`, Mincer–Zarnowitz unbiasedness & reaction slope with HAC standard errors, and HLN-adjusted Diebold–Mariano comparison | Reuses `core.linalg.ordinary_least_squares`, `core.sharpe_evidence.{NORMAL_KURTOSIS, HacStatus, newey_west_standard_error}`, and `core.statistics.{all_squarable, sample_mean}`; refuses non-positive variance inputs in `QLIKE` instead of clamping silently |
 
 **Dependency flow:**
-`core.hedging_bands` + `core.statistics` → `core.hedge_eval`; `core.linalg` + `core.statistics` → `core.vol_forecast`.
+`core.pricing` + `core.statistics` → `core.hedge_eval`; `core.linalg` + `core.sharpe_evidence` + `core.statistics` → `core.vol_forecast`.
 
 ---
 
