@@ -2,6 +2,14 @@
 
 All notable changes to `option-kernel` are documented in this file.
 
+## [1.5.0] - 2026-12-18
+
+### Added
+- **`option_kernel.core.heston`**: Albrecher et al. (2006) "little trap" stabilized Heston (1993) semi-analytic European call/put pricer (put-call parity) and safeguarded Newton-Raphson BSM implied-volatility inversion reusing `core.pricing.{norm_cdf, norm_pdf}` (`HestonParameters`, `HestonPricingConfig`, `HestonPriceResult`, `HestonPricingStatus`, `compute_heston_call_price`, `compute_heston_put_price`, `compute_heston_implied_vol`).
+- **`option_kernel.core.heston_calibration`**: Pure-Python Nelder-Mead simplex surface calibrator using inverse-`tanh` box constraints and configurable Feller soft penalty (`2*kappa*theta >= sigma_v^2`) (`calibrate_heston_parameters`, `heston_feller_margin`, `HestonCalibrationResult`).
+- **`option_kernel.core.heston_residual`**: Per-`(symbol, expiry_label)` Heston vs. SVI vs. Market basis-point residual aggregator preserving skipped-only coverage buckets (`aggregate_heston_residual`, `HestonResidualSummary`).
+- **`option_kernel.core.heston_simulation`**: Full-truncation Euler stochastic-volatility path simulator reporting `FellerStatus`, truncation fraction, and minimum variance (`generate_heston_paths`, `HestonPathDraw`, `FellerStatus`).
+
 ## [1.4.0] - 2026-12-18
 
 ### Added

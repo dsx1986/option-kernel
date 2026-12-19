@@ -115,6 +115,37 @@ from option_kernel.core.greeks import (
     scalar_theta_dollars,
     scalar_vega_dollars,
 )
+from option_kernel.core.heston import (
+    HestonParameters,
+    HestonPriceResult,
+    HestonPricingConfig,
+    HestonPricingStatus,
+    compute_heston_call_price,
+    compute_heston_implied_vol,
+    compute_heston_put_price,
+)
+from option_kernel.core.heston_calibration import (
+    HestonCalibrationConfig,
+    HestonCalibrationObservation,
+    HestonCalibrationResult,
+    HestonCalibrationStatus,
+    HestonParameterBounds,
+    calibrate_heston_parameters,
+    heston_feller_margin,
+)
+from option_kernel.core.heston_residual import (
+    HestonResidualConfig,
+    HestonResidualStatus,
+    HestonResidualSummary,
+    ResidualBucket,
+    ResidualPoint,
+    aggregate_heston_residual,
+)
+from option_kernel.core.heston_simulation import (
+    FellerStatus,
+    HestonPathDraw,
+    generate_heston_paths,
+)
 from option_kernel.core.iv_solver import (
     IV_BOUND_TOLERANCE,
     IV_SOLVER_HIGH_BOUND,
@@ -442,6 +473,7 @@ __all__ = [
     "ExitPolicyVote",
     "ExitSignal",
     "ExitSignalKind",
+    "FellerStatus",
     "FillEvent",
     "GarchConfig",
     "GarchVolatility",
@@ -458,6 +490,19 @@ __all__ = [
     "HarRvProvenanceCheck",
     "HarRvProvenanceStatus",
     "HarRvStatus",
+    "HestonCalibrationConfig",
+    "HestonCalibrationObservation",
+    "HestonCalibrationResult",
+    "HestonCalibrationStatus",
+    "HestonParameterBounds",
+    "HestonParameters",
+    "HestonPathDraw",
+    "HestonPriceResult",
+    "HestonPricingConfig",
+    "HestonPricingStatus",
+    "HestonResidualConfig",
+    "HestonResidualStatus",
+    "HestonResidualSummary",
     "HorizonPnlCell",
     "HorizonValuationMatrix",
     "IbkrOptionsBrokerAdapter",
@@ -521,6 +566,8 @@ __all__ = [
     "ReplayFrameOutcome",
     "ReplayHarness",
     "ReplayReport",
+    "ResidualBucket",
+    "ResidualPoint",
     "ReturnBucket",
     "RollEvaluationResult",
     "SVICalibration",
@@ -558,6 +605,7 @@ __all__ = [
     "ViolatedConstraint",
     "VolatilityDecomposition",
     "agent_decision_json_schema",
+    "aggregate_heston_residual",
     "aggregate_portfolio_dollar_greeks",
     "arbitrate_exit_policy",
     "assignment_delivery",
@@ -567,6 +615,7 @@ __all__ = [
     "build_calendar_spread",
     "build_iron_condor",
     "build_vertical_spread",
+    "calibrate_heston_parameters",
     "calibrate_svi",
     "canonical_leg_symbol",
     "classify_cascade_severity",
@@ -578,6 +627,9 @@ __all__ = [
     "compact_occ_symbol",
     "compute_egarch_volatility",
     "compute_garch_volatility",
+    "compute_heston_call_price",
+    "compute_heston_implied_vol",
+    "compute_heston_put_price",
     "compute_implementation_shortfall",
     "compute_position_dollar_greeks",
     "compute_rate_curve_interpolation",
@@ -612,8 +664,10 @@ __all__ = [
     "garman_klass_volatility",
     "generate_egarch_paths",
     "generate_garch_paths",
+    "generate_heston_paths",
     "har_features_at",
     "har_rv_forecast",
+    "heston_feller_margin",
     "implied_density",
     "implied_outcome_distribution",
     "invalidation_cooldown_until",
@@ -656,4 +710,4 @@ __all__ = [
     "yang_zhang_volatility",
 ]
 
-__version__ = "1.4.0"
+__version__ = "1.5.0"

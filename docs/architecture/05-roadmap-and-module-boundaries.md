@@ -94,7 +94,40 @@ To keep `option-kernel` permanently maintainable:
 - Added `RawSecondaryGreeks` / `compute_raw_secondary_greeks` (full IEEE-754 precision consumed by `compute_secondary_greeks` and downstream math engines) plus shared `scalar_*_dollars` helpers (`core/greeks.py`).
 - Extracted Lee-Mykland (2008) bipower jump detection (`price_log_returns`, `bipower_scale`, `lee_mykland_critical_value`, `classify_lee_mykland_return`) and direct-projection OLS Corsi HAR-RV (`forecast_har_rv_direct`, `verify_har_rv_forward_projection`) with stationarity/no-clamp/orthogonality provenance guards (`core/volatility.py`).
 
-### v1.2 — Fast Merton IV Kernel, IV-Jump Reprojection & Multi-Estimator OHLC Realized Vol (Current)
+### v1.2 — Fast Merton IV Kernel, IV-Jump Reprojection & Multi-Estimator OHLC Realized Vol (Released)
 - Unified IEEE-754 Merton pricing & safeguarded IV inversion (`compute_raw_merton_pricing`, `european_price_bounds`, `raw_iv_bound_violation`, `solve_raw_implied_volatility`) shared across `core/pricing.py` and `core/iv_solver.py`.
 - Added `compute_vanna`, `compute_vomma`, `IvJumpEvent`, and `reproject_delta_on_iv_jump` (`core/greeks.py`).
 - Added pure-float OHLC realized-volatility estimators (`close_to_close`, `parkinson`, `garman_klass`, `rogers_satchell`, `yang_zhang_float_volatility`, `ewma`), exact overnight/intraday + covariance `decompose_realized_variance`, and `simpson_integrate` (`core/volatility.py`).
+
+### v1.3 — Vectorized CRR, Gate Stages, Spread Hysteresis & Contract Reconciliation (Released)
+- Shared scalar/optional-array CRR pricing, early-exercise boundaries, and relative-bump Greeks (`core/american.py`); preserved unknown vanna in IV-jump reprojections.
+- Exposed canonical 4-stage A–G gate classification and single blocking predicate (`core/gates.py`), plus delivery/severity/spread-hysteresis/exit-arbitration primitives (`core/cascade.py`, `core/microstructure.py`, `core/lifecycle_policy.py`).
+- Unified OCC contract symbols, duplicate detection, and position drift classification (`core/symbols.py`, `core/reconciliation.py`).
+
+### v1.4 — Yield Curve, Early Exercise, Gatheral SVI & Conditional Volatility (Released)
+- Added pure-function linear yield-curve interpolation with flat edge clamping and typed provenance (`core/rate_curve.py`).
+- Added American boundary-distance early-exercise probability estimation reusing `OptionRight` (`core/early_exercise.py`).
+- Added Gatheral raw SVI calibration with variance-scaled tolerance, Gatheral-Jacquier butterfly factor `g(k)`, `relative_rmse` fit separation, and Simpson-integrated risk-neutral return distributions (`core/svi.py`).
+- Added pure-Python GARCH(1,1) / EGARCH(1,1) coordinate-descent MLE with shock half-life basis, solver lattice-pinning diagnostics, and martingale path generators (`core/conditional_vol.py`).
+
+---
+
+## 4. Institutional Crown-Jewel Roadmap (v1.5 → v1.7)
+
+To ensure `option-kernel` reflects full institutional quantitative depth rather than thin textbook wrappers, the next three zero-SciPy/zero-NumPy-mandatory releases extract battle-tested engines directly under the **Extract → Release → Backfeed → Retire** contract:
+
+### v1.5 — Stochastic Volatility (Heston) & Portfolio Tail-Risk / VaR Engine (In Progress)
+- **Heston (1993) / Albrecher (2006) "Little Trap" Suite (`core/heston.py`, `core/heston_calibration.py`, `core/heston_residual.py`, `core/heston_simulation.py`):** Stabilized characteristic-function semi-analytic European pricer, Newton BSM IV inversion, bounded surface calibrator with Feller diagnostics, Heston-vs-SVI-vs-Market bps residual validator, and stochastic-vol path simulator.
+- **Portfolio Tail-Risk & Backtest Suite (`core/portfolio_greeks.py`, `core/var_engine.py`, `core/var_bootstrap.py`, `core/var_backtest.py`):** Vega-weighted per-underlying Greek exposure aggregation with explicit skip reasons; parametric, historical, and Cornish-Fisher VaR/CVaR (Expected Shortfall); block-bootstrap confidence bands; Kupiec POF and Christoffersen independence/conditional-coverage backtests.
+
+### v1.6 — Asymptotic Optimal Hedging, Correlation Networks & Wheel Lifecycle (Planned)
+- **No-Transaction-Band Hedging (`core/hedging_bands.py`, `core/hedging.py`):** Whalley–Wilmott / Leland asymptotic no-transaction bands, inaction cost-variance diagnostics, delta/gamma/vega rebalancing cost models.
+- **Factor, Correlation-Network & Jump Risk (`core/correlation.py`, `core/spot_jump.py`):** Factor residual screening, correlation-network concentration risk, intraday spot-jump detector.
+- **Wheel Lifecycle Projection (`core/wheel_lifecycle.py`):** Deterministic CSP → Assignment Ack → Covered Call → Exit state machine with explicit eligibility provenance.
+
+### v1.7 — Statistical Rigor (DSR/PSR), TCA & Empirical Fill Calibration (Planned)
+- **Overfitting-Resistant Evaluation (`core/statistics.py`):** Bailey & López de Prado Probabilistic Sharpe Ratio (PSR) and Deflated Sharpe Ratio (DSR).
+- **Transaction Cost Analysis (`core/tca.py`):** Market impact, implementation shortfall decomposition, spread elasticity, and friction breakeven curves.
+- **Execution & Gap Dynamics (`core/fill_probability.py`, `core/overnight_gap.py`):** Pure-Python logistic MLE fill-probability calibration and overnight gap jump-variance modeling.
+
+Every release keeps `option_kernel.core` strictly pure-Python + `pydantic` (zero mandatory Docker/broker/LLM/SciPy deps), sanitized of any private accounts/tickers/internal RCAs, and paired with immediate downstream backfeed and deletion of duplicated local math.

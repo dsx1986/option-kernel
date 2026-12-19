@@ -187,10 +187,11 @@ Start with the v1 design documents in [`docs/architecture/`](docs/architecture/R
 3. [02 — Gate Taxonomy (A–G) & 4-Stage Pipeline](docs/architecture/02-gate-taxonomy-and-pipeline.md): Separating hard safety gates from data degradation, strategy, and audit.
 4. [03 — Lifecycle, Multi-Leg Truth & Reconciliation](docs/architecture/03-lifecycle-and-reconciliation.md): Thesis lineage, intact spread vs. broken-leg detection, late fills, and executor leases.
 5. [04 — Deterministic Kernel × LLM Boundary](docs/architecture/04-deterministic-kernel-and-llm-boundary.md): Strict schema contracts and deterministic provenance without regex guards.
-6. [05 — Roadmap & Module Boundaries](docs/architecture/05-roadmap-and-module-boundaries.md): Packaging boundaries and v0.1 → v1.0 milestones.
+6. [05 — Roadmap & Module Boundaries](docs/architecture/05-roadmap-and-module-boundaries.md): Packaging boundaries and v0.1 → v1.7 milestones.
 7. [06 — Institutional Options Math & Volatility](docs/architecture/06-institutional-options-math.md): Typed IV solver, CRR American discrete-dividend pricer, 9 higher-order Greeks, Dollar-Greeks, Breeden-Litzenberger & HAR-RV/VRP.
 8. [07 — Structures, Assignment Cascade & Capital Allocation](docs/architecture/07-structures-and-capital-allocation.md): Canonical multi-leg factory, horizon P&L valuation, BP cascade, loss latch & order-invariant CCA.
 9. [08 — Microstructure & Position Lifecycle](docs/architecture/08-microstructure-and-position-lifecycle.md): Spread-state classification, backward deadline ladders, implementation shortfall, triple-barrier lifecycle & forced-exit arbiter.
+10. [09 — Stochastic Vol, Surfaces & Portfolio Tail Risk](docs/architecture/09-stochastic-vol-and-portfolio-tail-risk.md): SVI, GARCH/EGARCH, Heston (1993) suite, portfolio Greek exposures, VaR/CVaR/Bootstrap & Kupiec-Christoffersen backtests.
 
 ---
 
@@ -206,7 +207,12 @@ Start with the v1 design documents in [`docs/architecture/`](docs/architecture/R
 - **v0.8 (Released):** Full position lifecycle & forced-exit arbiter (`core/lifecycle_policy.py`) — whole-structure conservative natural valuation vs. residual-leg fallback, triple-barrier/DTE-bucket policy with explicit `BarrierBasis`, immutable `opened_at` clock, session invalidation cooldown, honest roll accounting, and single-executor `ExitArbiter`.
 - **v1.0 (Released):** Zero-config CLI (`option-kernel {version,stress,replay,audit}`), optional production adapters (`option_kernel[openai]`, `[alpaca]`, `[ibkr]`) with strict paper-only safety fences, OCC symbol utilities, PyPI OIDC Trusted Publishing workflow (`.github/workflows/publish.yml`), and `CHANGELOG.md`.
 - **v1.1 (Released):** Full-precision `RawSecondaryGreeks` & shared `scalar_*_dollars` conversions (`core/greeks.py`), Lee-Mykland (2008) bipower jump test, and direct-projection OLS Corsi HAR-RV with stationarity, zero-clamp refusal, and normal-equation orthogonality provenance verification (`core/volatility.py`).
-- **v1.2 (Current):** Fast float Merton pricing/IV solver (`RawMertonPricing`, `solve_raw_implied_volatility`, `european_price_bounds` in `core/pricing.py` & `core/iv_solver.py`), IV-jump delta reprojection (`core/greeks.py`), multi-estimator float OHLC realized-volatility kernels, exact overnight/intraday variance decomposition with Lee–Mykland scan, and composite Simpson integration (`core/volatility.py`).
+- **v1.2 (Released):** Fast float Merton pricing/IV solver (`RawMertonPricing`, `solve_raw_implied_volatility`, `european_price_bounds` in `core/pricing.py` & `core/iv_solver.py`), IV-jump delta reprojection (`core/greeks.py`), multi-estimator float OHLC realized-volatility kernels, exact overnight/intraday variance decomposition with Lee–Mykland scan, and composite Simpson integration (`core/volatility.py`).
+- **v1.3 (Released):** Scalar/vectorized CRR pricing & exercise boundaries (`core/american.py`), A–G gate decision stages (`core/gates.py`), spread hysteresis & exit arbitration (`core/microstructure.py`, `core/lifecycle_policy.py`), OCC contract symbols (`core/symbols.py`), and position drift classification (`core/reconciliation.py`).
+- **v1.4 (Current):** Pure-function yield-curve interpolation (`core/rate_curve.py`), boundary-distance early-exercise probability (`core/early_exercise.py`), Gatheral raw SVI with variance-scaled tolerance & Simpson-integrated return-bucket distributions (`core/svi.py`), and GARCH(1,1) / EGARCH(1,1) MLE with lattice-pinning diagnostics & martingale path generators (`core/conditional_vol.py`).
+- **v1.5 (Next — In Progress):** Heston (1993) / Albrecher (2006) semi-analytic pricer, calibration, residual validator & path simulator; vega-weighted portfolio Greek exposures; parametric/historical/Cornish-Fisher VaR & CVaR, block bootstrap, and Kupiec/Christoffersen backtests.
+- **v1.6 (Planned):** Asymptotic Whalley–Wilmott / Leland no-transaction hedging bands, factor & correlation-network tail concentration, intraday spot-jump detector, and Wheel lifecycle projection FSM.
+- **v1.7 (Planned):** Bailey–López de Prado PSR/DSR statistical rigor, market-impact/shortfall/breakeven TCA, pure-Python logistic MLE fill-probability calibration, and overnight gap jump-variance modeling.
 
 ---
 
