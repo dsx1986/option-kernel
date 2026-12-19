@@ -187,11 +187,12 @@ Start with the v1 design documents in [`docs/architecture/`](docs/architecture/R
 3. [02 — Gate Taxonomy (A–G) & 4-Stage Pipeline](docs/architecture/02-gate-taxonomy-and-pipeline.md): Separating hard safety gates from data degradation, strategy, and audit.
 4. [03 — Lifecycle, Multi-Leg Truth & Reconciliation](docs/architecture/03-lifecycle-and-reconciliation.md): Thesis lineage, intact spread vs. broken-leg detection, late fills, and executor leases.
 5. [04 — Deterministic Kernel × LLM Boundary](docs/architecture/04-deterministic-kernel-and-llm-boundary.md): Strict schema contracts and deterministic provenance without regex guards.
-6. [05 — Roadmap & Module Boundaries](docs/architecture/05-roadmap-and-module-boundaries.md): Packaging boundaries and v0.1 → v1.9 milestones.
+6. [05 — Roadmap & Module Boundaries](docs/architecture/05-roadmap-and-module-boundaries.md): Packaging boundaries and v0.1 → v2.2 milestones.
 7. [06 — Institutional Options Math & Volatility](docs/architecture/06-institutional-options-math.md): Typed IV solver, CRR American discrete-dividend pricer, 9 higher-order Greeks, Dollar-Greeks, Breeden-Litzenberger & HAR-RV/VRP.
 8. [07 — Structures, Assignment Cascade & Capital Allocation](docs/architecture/07-structures-and-capital-allocation.md): Canonical multi-leg factory, horizon P&L valuation, BP cascade, loss latch & order-invariant CCA.
 9. [08 — Microstructure & Position Lifecycle](docs/architecture/08-microstructure-and-position-lifecycle.md): Spread-state classification, backward deadline ladders, implementation shortfall, triple-barrier lifecycle & forced-exit arbiter.
-10. [09 — Stochastic Vol, Surfaces & Portfolio Tail Risk](docs/architecture/09-stochastic-vol-and-portfolio-tail-risk.md): SVI, GARCH/EGARCH, Heston (1993) suite, portfolio Greek exposures, VaR/CVaR/Bootstrap & Kupiec-Christoffersen backtests.
+10. [09 — Stochastic Vol, Surfaces & Portfolio Tail Risk](docs/architecture/09-stochastic-vol-and-portfolio-tail-risk.md): SVI, GARCH/EGARCH, Heston (1993) suite, VaR/CVaR/Bootstrap, spot jumps, inventory FSM & correlation networks.
+11. [10 — Spectral Risk, Non-Gaussian Tails, Cost Economics & Wheel](docs/architecture/10-spectral-risk-tail-analytics-and-wheel.md): Jacobi linalg, Marchenko–Pastur RMT, Ledoit–Wolf shrinkage, HRP, `k`-factor PCA, Cornish–Fisher/reverse stress/regime VaR, cost economics & Wheel projection (v2.0 → v2.2).
 
 ---
 
@@ -214,7 +215,10 @@ Start with the v1 design documents in [`docs/architecture/`](docs/architecture/R
 - **v1.6 (Released):** Acklam+Halley `normal_ppf`, sample moments, Bailey–López de Prado Deflated Sharpe Ratio (`core/statistics.py`), Kupiec POF / Christoffersen independence & Fissler–Ziegel `FZ0`/`S_quant` tail backtesting (`core/tail_validation.py`), and Whalley–Wilmott (1997) no-transaction hedging bands (`core/hedging_bands.py`).
 - **v1.7 (Released):** Unregularized IRLS logistic MLE fill-probability calibration w/ Peduzzi EPV diagnostics (`core/fill_probability.py`), square-root market impact TCA w/ split-invariant `TimestampParticipationLedger` (`core/tca.py`), and overnight-gap vs. diffusive intraday VRP decomposition (`core/overnight_gap.py`).
 - **v1.8 (Released):** Multi-asset aligned log returns (`core/returns.py`), stationary bootstrap & White's Reality Check (`core/bootstrap.py`), stationary-bootstrap delta-gamma VaR/CVaR (`core/var_bootstrap.py`), parametric VaR/CVaR + signed Euler risk contributions (`core/var_engine.py`), and vega-weighted portfolio Greek exposure aggregation (`core/portfolio_greeks.py`).
-- **v1.9 (Current):** Intraday spot-jump severity trigger (`core/spot_jump.py`), pure post-assignment inventory FSM (`core/inventory_fsm.py`), average-linkage correlation-distance clustering (`core/clustering.py`), and zero-`networkx` MST / Brandes betweenness / closeness / synchronous shock-diffusion contagion risk (`core/correlation_network.py`).
+- **v1.9 (Released):** Intraday spot-jump severity trigger (`core/spot_jump.py`), pure post-assignment inventory FSM (`core/inventory_fsm.py`), average-linkage correlation-distance clustering (`core/clustering.py`), and zero-`networkx` MST / Brandes betweenness / closeness / synchronous shock-diffusion contagion risk (`core/correlation_network.py`).
+- **v2.0 (Current):** Pure-Python Jacobi eigendecomposition (`core/linalg.py`), spectral-entropy `K_eff` vs. iterated Marchenko–Pastur RMT (`core/effective_trials.py`), Ledoit–Wolf (2004) shrinkage (`core/covariance.py`), HRP recursive bisection (`core/hrp.py`), and two-stage PCA `k`-factor correlation model (`core/factor_correlation.py`).
+- **v2.1 (Planned):** Cornish–Fisher expansion (`core/cornish_fisher.py`), drawdown / tail-severity / reverse stress testing (`core/tail_risk.py`), and volatility-regime-conditional VaR/CVaR (`core/var_regime_tail.py`).
+- **v2.2 (Planned):** Shortfall / breakeven / elasticity cost economics (`core/cost_economics.py`) and inventory-aware read-only Wheel lifecycle projection (`core/wheel_lifecycle.py`).
 
 ---
 
