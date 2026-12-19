@@ -2,6 +2,13 @@
 
 All notable changes to `option-kernel` are documented in this file.
 
+## [2.6.0] - 2026-12-19
+
+### Added
+- **`option_kernel.core.stationarity`**: Fixed-width binomial fractional differentiation (`fractional_weights`, `fractional_difference`, `search_min_stationary_d` reusing `core.linalg.correlation_matrix`), Augmented Dickey-Fuller (`adf_test` with attributed `MacKinnon (1994, 2010)` critical values), Phillips-Shi-Yu supremum ADF (`sadf`, `simulate_sadf_critical_values`), and Brown-Durbin-Evans `cusum_of_squares` scaled by `sqrt(n / 2)` effective steps.
+- **`option_kernel.core.timevarying`**: Recursive Least Squares with optional geometric forgetting and standardized one-step-ahead recursive residuals (`recursive_least_squares`), Brown-Durbin-Evans CUSUM of recursive residuals with empirical size verification (`constancy_from_residuals`, `coefficients_are_constant`, `simulate_constancy_size`), and dual level+dispersion `parameter_break_scan` reusing `core.linalg`, `core.statistics`, and `core.stationarity`.
+- **`docs/architecture/12-stationarity-labeling-and-online-monitoring.md`**: Architecture spec covering the `v2.6` → `v2.8` releases.
+
 ## [2.5.0] - 2026-12-19
 
 ### Added
