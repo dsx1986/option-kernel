@@ -9,7 +9,8 @@ This directory holds the **current-state** v1 architectural design of `option-ke
 | 02 | [Gate Taxonomy (A–G) & 4-Stage Pipeline](02-gate-taxonomy-and-pipeline.md) | The 7 gate classes, synchronous vs. non-blocking enforcement, and the 4-stage decision pipeline |
 | 03 | [Lifecycle, Multi-Leg Truth & Reconciliation](03-lifecycle-and-reconciliation.md) | Thesis lineage, intact spread vs. broken/residual leg truth, late fills, and single active executor leases |
 | 04 | [Deterministic Kernel × LLM Boundary](04-deterministic-kernel-and-llm-boundary.md) | Compact typed packets, strict Pydantic enums/schemas, deterministic provenance, and zero free-text regex guards |
-| 05 | [Roadmap & Module Boundaries](05-roadmap-and-module-boundaries.md) | Package layout (`core` / `agent` / `runtime`), zero-Docker local loop, and v0.1 → v1.0 milestones |
+| 05 | [Roadmap & Module Boundaries](05-roadmap-and-module-boundaries.md) | Package layout (`core` / `agent` / `runtime`), zero-Docker local loop, and v0.1 → v1.7 milestones |
 | 06 | [Institutional Options Math & Volatility](06-institutional-options-math.md) | Typed `IvSolution`, CRR American pricing w/ discrete dividends, 9 higher-order Greeks, Dollar-Greeks, Breeden-Litzenberger & HAR-RV/VRP |
 | 07 | [Structures, Cascade & Capital Allocation](07-structures-and-capital-allocation.md) | Multi-leg structure factory & horizon P&L valuation, post-assignment BP cascade, loss latch, and order-invariant CCA |
 | 08 | [Microstructure & Position Lifecycle](08-microstructure-and-position-lifecycle.md) | Spread-state classification, backward deadline scheduling, implementation shortfall, triple-barrier lifecycle & forced-exit arbiter |
+| 09 | [Stochastic Vol, Surfaces & Portfolio Tail Risk](09-stochastic-vol-and-portfolio-tail-risk.md) | SVI + risk-neutral density, GARCH/EGARCH, Heston (1993) suite, portfolio Greek exposures, VaR/CVaR/Bootstrap/Kupiec-Christoffersen, and v1.6–v1.7 roadmap |
