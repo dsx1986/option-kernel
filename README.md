@@ -17,6 +17,7 @@ On the other extreme, production autonomous options systems often collapse under
 
 `option-kernel` distills hard-won production lessons from operating autonomous multi-leg US options trading systems into a **small, strongly typed, zero-bloat Python kernel**:
 
+- **Event variance** — [Forward ATM quote bands and isolated jump estimates](docs/architecture/06-institutional-options-math.md#5-forward-atm-and-isolated-jumps) expose uncertainty before returning a standard deviation.
 - **Zero heavy dependencies in `option_kernel.core`** — pure Python + Pydantic v2; runs locally with `uv run pytest` and zero Docker containers.
 - **Survive → Consistent → Profit** — every order is evaluated against the **entire account** (open positions + in-flight orders + expiration/assignment obligations), never in isolation.
 - **Formal Gate Taxonomy (A–G)** — structurally guarantees that **only Class A (account risk), Class B (execution correctness), and broker-unenforced Class C** can synchronously reject an order. Missing data degrades explicitly to `unknown` (Class D); strategy opinions (Class E) and audit/metadata checks (Class G) can **never** kill a valid trade or block an exit.
