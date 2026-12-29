@@ -2,7 +2,7 @@
 
 All notable changes to `option-kernel` are documented in this file.
 
-## [Unreleased]
+## [2.8.1] - Unreleased
 
 ### Added
 - `option_kernel.core.event_variance` estimates forward ATM total variance from paired bid and ask quotes. A separate three-tenor estimator preserves signed jump residuals and suppresses estimates that are indistinguishable from quote uncertainty.

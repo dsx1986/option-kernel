@@ -1966,4 +1966,4 @@ __all__ = [
     "yang_zhang_volatility",
 ]
 
-__version__ = "2.8.0"
+__version__ = "2.8.1"
